@@ -1,0 +1,90 @@
+<div class="page-header">
+  <h2 class="page-title">Gestion des Admissions</h2>
+  <button class="btn btn-primary" (click)="openCreateForm()">+ Nouvelle admission</button>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des admissions...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des admissions.</div>
+
+<div *ngIf="!loading && !error">
+  <div class="data-table-wrapper">
+    <table class="data-table" *ngIf="admissions.length > 0">
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Type</th>
+          <th>Date admission</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of admissions">
+          <td>{{ a.patient_nom }} {{ a.patient_prenom }}</td>
+          <td><span class="status-badge" [ngClass]="'status-' + a.type_admission">{{ formatTypeAdmission(a.type_admission) }}</span></td>
+          <td>{{ a.date_admission }}</td>
+          <td><span class="status-badge" [ngClass]="'status-' + a.statut">{{ a.statut }}</span></td>
+          <td>
+            <div class="action-btns">
+              <button class="action-btn action-btn-edit" (click)="openEditForm(a)">Modifier</button>
+              <button class="action-btn action-btn-delete" (click)="confirmDelete(a.id)">Supprimer</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="admissions.length === 0" class="empty-text">Aucune admission trouvée.</p>
+  </div>
+</div>
+
+<div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>{{ formMode === 'create' ? 'Nouvelle admission' : 'Modifier l\'admission' }}</h3>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Patient</label>
+        <div class="search-container">
+          <input class="form-input" [value]="selectedPatientName" (input)="patientSearchQuery = $any($event.target).value; onPatientSearchInput()" placeholder="Rechercher un patient (nom, prénom)..." autocomplete="off" />
+          <div *ngIf="patientSearchQuery.length >= 2" class="search-results">
+            <div *ngIf="patientSearching" class="search-loading">Recherche...</div>
+            <div *ngIf="!patientSearching && patientSearchResults.length === 0" class="search-empty">Aucun patient trouvé</div>
+            <div *ngFor="let p of patientSearchResults" class="search-item" (click)="selectPatient(p)">
+              {{ p.nom }} {{ p.prenom }} <small>{{ p.telephone }}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label" for="motif">Motif</label>
+        <textarea class="form-textarea" id="motif" formControlName="motif" placeholder="Motif de l'admission"></textarea>
+      </div>
+      <div class="form-row" *ngIf="formMode === 'create'">
+        <div class="form-group">
+          <label class="form-label" for="dateAdmission">Date d'admission <span class="required">*</span></label>
+          <input type="date" class="form-input" id="dateAdmission" formControlName="dateAdmission" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="typeAdmission">Type d'admission <span class="required">*</span></label>
+          <select class="form-select" id="typeAdmission" formControlName="typeAdmission">
+            <option value="programme">Programmée</option>
+            <option value="urgence">Urgence</option>
+            <option value="pas_urgence">Pas d'urgence</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'edit'">
+        <label class="form-label" for="service">Service</label>
+        <input class="form-input" id="service" formControlName="service" type="text" placeholder="Service" />
+      </div>
+      <div class="form-group" *ngIf="formMode === 'edit'">
+        <label class="form-label" for="date_admission">Date d'admission</label>
+        <input class="form-input" id="date_admission" formControlName="date_admission" type="text" placeholder="Date d'admission" />
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="closeForm()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">Enregistrer</button>
+      </div>
+    </form>
+  </div>
+</div>

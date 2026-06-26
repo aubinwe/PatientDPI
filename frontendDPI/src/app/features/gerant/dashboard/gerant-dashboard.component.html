@@ -1,0 +1,145 @@
+@if (loading) {
+  <div class="dashboard-loading">
+    <div class="loading-spinner-ring"></div>
+    <p>Chargement des données...</p>
+  </div>
+} @else if (error) {
+  <div class="dashboard-error">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3>Impossible de charger les statistiques</h3>
+    <p>Vérifiez votre connexion au serveur.</p>
+    <button class="btn btn-primary" (click)="loadStats()">
+      <i class="fas fa-redo"></i> Réessayer
+    </button>
+  </div>
+} @else {
+
+  <!-- Welcome Banner -->
+  <div class="welcome-banner">
+    <div class="welcome-left">
+      <div class="welcome-avatar">
+        <i class="fas fa-user-tie"></i>
+      </div>
+      <div class="welcome-info">
+        <h2>Bienvenue, {{ fullName }}</h2>
+        <div class="welcome-meta">
+          <span class="welcome-badge">Gérant</span>
+          <span class="welcome-date">
+            <i class="fas fa-calendar-alt"></i>
+            {{ today | date:'EEEE d MMMM yyyy':'':'fr' }}
+          </span>
+          <span class="welcome-sync">
+            <i class="fas fa-sync-alt"></i> Mis à jour à l'instant
+          </span>
+        </div>
+      </div>
+    </div>
+    <div class="welcome-actions">
+      <button class="banner-btn active">Mes statistiques</button>
+      <a routerLink="/gerant/dossiers" class="banner-btn">Dossiers</a>
+    </div>
+  </div>
+
+  <!-- Stats Section Label -->
+  <div class="section-header">
+    <i class="fas fa-chart-bar section-icon"></i>
+    <span class="section-label">MES STATISTIQUES DU JOUR</span>
+  </div>
+
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+
+    <div class="stat-tile">
+      <div class="stat-tile-info">
+        <div class="stat-tile-value">{{ stats.patientsEnAttente }}</div>
+        <div class="stat-tile-label">Patients en attente</div>
+        <div class="stat-tile-sub text-orange">Sans dossier</div>
+      </div>
+      <div class="stat-tile-icon bg-orange">
+        <i class="fas fa-user-clock"></i>
+      </div>
+    </div>
+
+    <div class="stat-tile">
+      <div class="stat-tile-info">
+        <div class="stat-tile-value">{{ stats.dossiersCrees }}</div>
+        <div class="stat-tile-label">Dossiers créés</div>
+        <div class="stat-tile-sub text-green">Total</div>
+      </div>
+      <div class="stat-tile-icon bg-green">
+        <i class="fas fa-folder-open"></i>
+      </div>
+    </div>
+
+    <div class="stat-tile">
+      <div class="stat-tile-info">
+        <div class="stat-tile-value">{{ stats.admissionsDuJour }}</div>
+        <div class="stat-tile-label">Admissions du jour</div>
+        <div class="stat-tile-sub text-blue">Aujourd'hui</div>
+      </div>
+      <div class="stat-tile-icon bg-blue">
+        <i class="fas fa-door-open"></i>
+      </div>
+    </div>
+
+    <div class="stat-tile">
+      <div class="stat-tile-info">
+        <div class="stat-tile-value">{{ stats.patientsAffectes }}</div>
+        <div class="stat-tile-label">Patients affectés</div>
+        <div class="stat-tile-sub text-purple">À mon service</div>
+      </div>
+      <div class="stat-tile-icon bg-purple">
+        <i class="fas fa-users"></i>
+      </div>
+    </div>
+
+    <div class="stat-tile">
+      <div class="stat-tile-info">
+        <div class="stat-tile-value">{{ stats.referencesRecues }}</div>
+        <div class="stat-tile-label">Références reçues</div>
+        <div class="stat-tile-sub text-red">En attente</div>
+      </div>
+      <div class="stat-tile-icon bg-red">
+        <i class="fas fa-exchange-alt"></i>
+      </div>
+    </div>
+
+    <div class="stat-tile">
+      <div class="stat-tile-info">
+        <div class="stat-tile-value">{{ stats.referencesTraitees }}</div>
+        <div class="stat-tile-label">Références traitées</div>
+        <div class="stat-tile-sub text-teal">Acceptées / Traitées</div>
+      </div>
+      <div class="stat-tile-icon bg-teal">
+        <i class="fas fa-check-double"></i>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="section-header mt-section">
+    <i class="fas fa-bolt section-icon"></i>
+    <span class="section-label">ACTIONS RAPIDES</span>
+  </div>
+
+  <div class="quick-actions">
+    <a routerLink="/gerant/dossiers" class="quick-action-card qa-green">
+      <i class="fas fa-folder-plus"></i>
+      <span>Nouveau dossier</span>
+    </a>
+    <a routerLink="/gerant/admissions" class="quick-action-card qa-blue">
+      <i class="fas fa-door-open"></i>
+      <span>Admissions</span>
+    </a>
+    <a routerLink="/gerant/patients-affectes" class="quick-action-card qa-purple">
+      <i class="fas fa-user-check"></i>
+      <span>Affectations</span>
+    </a>
+    <a routerLink="/gerant/references/recues" class="quick-action-card qa-red">
+      <i class="fas fa-exchange-alt"></i>
+      <span>Références</span>
+    </a>
+  </div>
+
+}

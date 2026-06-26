@@ -1,0 +1,83 @@
+<div class="page-header">
+  <h2 class="page-title">Mises en Observation</h2>
+  <button (click)="openNewForm()" class="btn btn-primary">Nouvelle observation</button>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des observations...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des observations.</div>
+
+<div *ngIf="!loading && !error">
+  <div class="data-table-wrapper" *ngIf="observations.length > 0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Date</th>
+          <th>Durée</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let o of observations">
+          <td>{{ o.patient_nom }} {{ o.patient_prenom }}</td>
+          <td>{{ o.date }}</td>
+          <td>{{ o.duree }}</td>
+          <td><span class="status-badge" [class]="'status-' + o.statut">{{ o.statut }}</span></td>
+          <td>
+            <div class="action-btns">
+              <button class="action-btn action-btn-view">Détails</button>
+              <button (click)="openEditForm(o)" class="action-btn action-btn-edit">Modifier</button>
+              <button (click)="confirmDelete(o)" class="action-btn action-btn-delete">Supprimer</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p *ngIf="observations.length === 0" class="empty-text">Aucune observation trouvée.</p>
+</div>
+
+<div *ngIf="showForm" class="modal-overlay">
+  <div class="modal-content">
+    <h3>{{ formMode === 'create' ? 'Nouvelle observation' : 'Modifier l\'observation' }}</h3>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Dossier patient</label>
+        <div class="search-container">
+          <input class="form-input" [value]="selectedDossierLabel" (input)="dossierSearchQuery = $any($event.target).value; onDossierSearchInput()" placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
+          <div *ngIf="dossierSearchQuery.length >= 2" class="search-results">
+            <div *ngIf="dossierSearching" class="search-loading">Recherche...</div>
+            <div *ngIf="!dossierSearching && dossierSearchResults.length === 0" class="search-empty">Aucun dossier trouvé</div>
+            <div *ngFor="let d of dossierSearchResults" class="search-item" (click)="selectDossier(d)">
+              #{{ d.numeroDossier }} - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Motif</label>
+        <input type="text" formControlName="motif" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Durée d'observation</label>
+        <input type="text" formControlName="dureeObservation" class="form-input">
+      </div>
+      <div class="form-group" *ngIf="formMode === 'edit'">
+        <label class="form-label">Statut</label>
+        <select formControlName="statutObservation" class="form-select">
+          <option value="en_cours">En cours</option>
+          <option value="terminee">Terminée</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" (click)="closeForm()" class="btn btn-outline" [disabled]="submitting">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="submitting"></i>
+          {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

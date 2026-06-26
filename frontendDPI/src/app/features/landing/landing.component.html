@@ -1,0 +1,197 @@
+<div class="landing">
+
+  <!-- Flag bar Burkina Faso -->
+  <div class="flag-bar"></div>
+
+  <!-- Header -->
+  <header class="landing-header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="logo-area" style="display:flex; align-items:center; gap:15px;">
+          <img src="assets/logoMinistere.jpg" alt="Logo Ministère"
+            style="height: 150px; width: 150px; object-fit: contain;">
+          <div class="logo-text">
+            <span class="logo-title" style="color:var(--primary);">DPI Santé</span>
+            <span class="logo-subtitle">Burkina Faso — Dossier Patient</span>
+          </div>
+        </div>
+        <nav class="header-nav">
+          <a routerLink="/auth/login" class="btn btn-outline">Connexion</a>
+          <a routerLink="/auth/register" class="btn btn-primary">Créer un compte</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div class="hero-content">
+          <div class="hero-badge">Système National de Santé</div>
+          <h1>La plateforme de gestion des dossiers patients <span class="text-green">du Burkina Faso</span></h1>
+          <p class="hero-desc">
+            Centralisez, sécurisez et fluidifiez le parcours patient entre CSPS, CMA, CHR et CHU.
+            Un système d'information hospitalier moderne, adapté au contexte burkinabè.
+          </p>
+          <div class="hero-actions">
+            <a routerLink="/auth/register" class="btn btn-primary btn-lg">
+              <i class="fas fa-rocket"></i> Commencer
+            </a>
+            <a routerLink="/auth/login" class="btn btn-secondary btn-lg">
+              <i class="fas fa-sign-in-alt"></i> Se connecter
+            </a>
+          </div>
+          <div class="hero-trust">
+            <i class="fas fa-check-circle"></i>
+            <span>Sécurisé · Conforme aux normes · Gratuit pour les structures publiques</span>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="hero-illustration">
+            <div class="ill-card ill-card-1">
+              <i class="fas fa-hospital"></i>
+              <strong>CHU Yalgado</strong>
+              <small>Ouagadougou</small>
+            </div>
+            <div class="ill-card ill-card-2">
+              <i class="fas fa-clinic-medical"></i>
+              <strong>CMA Baskuy</strong>
+              <small>Centre médical</small>
+            </div>
+             <div class="ill-card ill-card-3">
+              <i class="fas fa-ambulance"></i>
+              <strong>CSPS Goughin</strong>
+              <small>Centre médical</small>
+            </div>
+            <div class="ill-card ill-card-3">
+              <i class="fas fa-ambulance"></i>
+              <strong>Référence</strong>
+              <small>Circuit patient</small>
+            </div>
+            <div class="ill-dots">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats bar -->
+  <section class="stats-bar">
+    <div class="container">
+      <div class="stats-grid">
+        <div class="stat-item" *ngFor="let s of stats">
+          <div class="stat-value">{{ s.value }}</div>
+          <div class="stat-label">{{ s.label }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="features">
+    <div class="container">
+      <div class="section-header">
+        <h2>Fonctionnalités clés</h2>
+        <p>Une solution complète pour la gestion du parcours de soins</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card" *ngFor="let f of features">
+          <div class="feature-icon"><i class="fas {{ f.icon }}"></i></div>
+          <h3>{{ f.title }}</h3>
+          <p>{{ f.desc }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workflow -->
+  <section class="workflow">
+    <div class="container">
+      <div class="section-header">
+        <h2>Circuit du patient</h2>
+        <p>Un parcours coordonné à chaque niveau de soins</p>
+      </div>
+      <div class="workflow-steps">
+        <div class="wf-step">
+          <div class="wf-number">1</div>
+          <div class="wf-content">
+            <strong>CSPS / CMA</strong>
+            <span>Premier contact, consultation et décision</span>
+          </div>
+        </div>
+        <div class="wf-arrow"><i class="fas fa-arrow-right"></i></div>
+        <div class="wf-step">
+          <div class="wf-number">2</div>
+          <div class="wf-content">
+            <strong>Référence</strong>
+            <span>Orientation vers CHR ou CHU</span>
+          </div>
+        </div>
+        <div class="wf-arrow"><i class="fas fa-arrow-right"></i></div>
+        <div class="wf-step">
+          <div class="wf-number">3</div>
+          <div class="wf-content">
+            <strong>CHU / CHR</strong>
+            <span>Prise en charge spécialisée</span>
+          </div>
+        </div>
+        <div class="wf-arrow"><i class="fas fa-arrow-left"></i></div>
+        <div class="wf-step">
+          <div class="wf-number">4</div>
+          <div class="wf-content">
+            <strong>Contre-Référence</strong>
+            <span>Retour d'information vers la structure d'origine</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <div class="container">
+      <h2>Prêt à moderniser votre établissement ?</h2>
+      <p>Rejoignez les structures sanitaires burkinabè qui utilisent déjà DPI Santé.</p>
+      <div class="cta-actions">
+        <a routerLink="/auth/register" class="btn btn-primary btn-lg">
+          <i class="fas fa-rocket"></i> Créer un compte
+        </a>
+        <a routerLink="/auth/login" class="btn btn-outline-light btn-lg">
+          <i class="fas fa-sign-in-alt"></i> Se connecter
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="landing-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div>
+            <img src="assets/logoMinistere.jpg" alt="Logo Ministère">
+          </div>
+          <p>Système de Gestion de Dossiers Patients Informatisé du Burkina Faso.</p>
+        </div>
+        <div class="footer-links">
+          <h4>Plateforme</h4>
+          <a>Fonctionnalités</a>
+          <a>Sécurité</a>
+          <a>Documentation</a>
+        </div>
+        <div class="footer-links">
+          <h4>Contact</h4>
+          <a><i class="fas fa-envelope"></i> aubincompaore67@gmail.com</a>
+          <a><i class="fas fa-phone"></i> +226 56 74 52 72 </a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 Ministère de la Santé et de l'Hygiène Publique — Burkina Faso. Tous droits réservés.</p>
+      </div>
+    </div>
+  </footer>
+
+</div>

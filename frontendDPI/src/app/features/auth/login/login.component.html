@@ -1,0 +1,54 @@
+<div class="login-page">
+  <div class="login-container">
+    <!-- Logo Ministère en haut -->
+    <div class="login-logo-container">
+      <img src="assets/logoMinistere.jpg" alt="Logo Ministère de la Santé Burkina Faso" class="login-logo">
+    </div>
+
+    <!-- Formulaire -->
+    <div class="login-form-wrapper">
+      <a routerLink="/" class="back-home">
+        <i class="fas fa-arrow-left"></i> Retour à l'accueil
+      </a>
+
+      <div class="login-header">
+        <h1>Connexion à la plateforme de gestion de dossiers patients</h1>
+        <p>Plateforme de Gestion de Dossiers Patients</p>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+        <div class="form-group">
+          <label for="email">Adresse Email</label>
+          <input id="email" type="email" formControlName="email" class="form-control"
+            [class.is-invalid]="emailControl?.invalid && emailControl?.touched" placeholder="Entrez votre email" />
+          <div class="error-message" *ngIf="emailControl?.invalid && emailControl?.touched">
+            Email invalide
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Mot de passe</label>
+          <input id="password" type="password" formControlName="password" class="form-control"
+            [class.is-invalid]="passwordControl?.invalid && passwordControl?.touched"
+            placeholder="Entrez votre mot de passe" />
+          <div class="error-message" *ngIf="passwordControl?.invalid && passwordControl?.touched">
+            Minimum 8 caractères
+          </div>
+        </div>
+
+        <div class="error-message text-center" *ngIf="errorMessage" style="margin-bottom: 10px;">
+          {{ errorMessage }}
+        </div>
+
+        <button type="submit" class="btn-primary" [disabled]="loginForm.invalid || isLoading">
+          <span *ngIf="isLoading"><i class="fas fa-spinner fa-spin"></i> Connexion en cours...</span>
+          <span *ngIf="!isLoading">Se connecter</span>
+        </button>
+
+        <p class="register-link">
+          Pas encore de compte ? <a routerLink="/auth/register">Créer un compte</a>
+        </p>
+      </form>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,80 @@
+<div class="page-header">
+  <h2 class="page-title">Gestion des Consultations</h2>
+  <button (click)="openNewForm()" class="btn btn-primary">Nouvelle consultation</button>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des consultations...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des consultations.</div>
+
+<div *ngIf="!loading && !error">
+  <div class="data-table-wrapper" *ngIf="consultations.length > 0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Patient</th>
+          <th>Symptômes</th>
+          <th>Diagnostic</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of consultations">
+          <td>{{ c.date }}</td>
+          <td>{{ c.patient_nom }} {{ c.patient_prenom }}</td>
+          <td>{{ c.symptomes }}</td>
+          <td>{{ c.diagnostic }}</td>
+          <td>
+            <div class="action-btns">
+              <a [routerLink]="['/prescripteur/consultation', c.id]" class="action-btn action-btn-view">Détails</a>
+              <button (click)="openEditForm(c)" class="action-btn action-btn-edit">Modifier</button>
+              <button (click)="confirmDelete(c)" class="action-btn action-btn-delete">Supprimer</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p *ngIf="consultations.length === 0" class="empty-text">Aucune consultation trouvée.</p>
+</div>
+
+<div *ngIf="showForm" class="modal-overlay">
+  <div class="modal-content">
+    <h3>{{ formMode === 'create' ? 'Nouvelle consultation' : 'Modifier la consultation' }}</h3>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Dossier patient</label>
+        <div class="search-container">
+          <input class="form-input" [value]="selectedDossierLabel" (input)="dossierSearchQuery = $any($event.target).value; onDossierSearchInput()" placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
+          <div *ngIf="dossierSearchQuery.length >= 2" class="search-results">
+            <div *ngIf="dossierSearching" class="search-loading">Recherche...</div>
+            <div *ngIf="!dossierSearching && dossierSearchResults.length === 0" class="search-empty">Aucun dossier trouvé</div>
+            <div *ngFor="let d of dossierSearchResults" class="search-item" (click)="selectDossier(d)">
+              #{{ d.numeroDossier }} - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Symptômes <span class="required">*</span></label>
+        <textarea formControlName="symptome" rows="2" class="form-textarea" placeholder="Symptômes du patient..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Diagnostic</label>
+        <textarea formControlName="diagnostic" rows="2" class="form-textarea" placeholder="Diagnostic posé..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ordonnance / Prescription</label>
+        <textarea formControlName="ordonnance" rows="3" class="form-textarea" placeholder="Prescriptions et traitements..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" (click)="closeForm()" class="btn btn-outline" [disabled]="submitting">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="submitting"></i>
+          {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

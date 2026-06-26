@@ -1,0 +1,16 @@
+<div class="stat-card">
+  <div class="stat-card-body">
+    <div class="stat-card-left">
+      <div class="stat-card-label">{{ label() }}</div>
+      <div class="stat-card-value">{{ value() }}</div>
+      @if (subtitle()) {
+        <div class="stat-card-subtitle" [class]="subtitleClass()">{{ subtitle() }}</div>
+      }
+    </div>
+    @if (icon()) {
+      <div class="stat-card-icon" [style.background]="iconBg()">
+        <i [class]="icon()"></i>
+      </div>
+    }
+  </div>
+</div>

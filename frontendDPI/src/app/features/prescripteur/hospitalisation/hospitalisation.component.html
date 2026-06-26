@@ -1,0 +1,110 @@
+<div class="page-header">
+  <h2 class="page-title">Gestion des Hospitalisations</h2>
+  <button (click)="openNewForm()" class="btn btn-primary">Nouvelle hospitalisation</button>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des hospitalisations...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des hospitalisations.</div>
+
+<div *ngIf="!loading && !error">
+  <div class="data-table-wrapper" *ngIf="hospitalisations.length > 0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Date début</th>
+          <th>Chambre</th>
+          <th>Lit</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let h of hospitalisations">
+          <td>{{ h.patient_nom }} {{ h.patient_prenom }}</td>
+          <td>{{ h.date_debut }}</td>
+          <td>{{ h.chambre }}</td>
+          <td>{{ h.lit }}</td>
+          <td><span class="status-badge" [class]="'status-' + h.statut">{{ h.statut }}</span></td>
+          <td>
+            <div class="action-btns">
+              <button class="action-btn action-btn-view">Détails</button>
+              <button (click)="openEditForm(h)" class="action-btn action-btn-edit">Modifier</button>
+              <button (click)="confirmDelete(h)" class="action-btn action-btn-delete">Supprimer</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p *ngIf="hospitalisations.length === 0" class="empty-text">Aucune hospitalisation trouvée.</p>
+</div>
+
+<div *ngIf="showForm" class="modal-overlay">
+  <div class="modal-content">
+    <h3>{{ formMode === 'create' ? 'Nouvelle hospitalisation' : 'Modifier l\'hospitalisation' }}</h3>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Dossier patient</label>
+        <div class="search-container">
+          <input class="form-input" [value]="selectedDossierLabel" (input)="dossierSearchQuery = $any($event.target).value; onDossierSearchInput()" placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
+          <div *ngIf="dossierSearchQuery.length >= 2" class="search-results">
+            <div *ngIf="dossierSearching" class="search-loading">Recherche...</div>
+            <div *ngIf="!dossierSearching && dossierSearchResults.length === 0" class="search-empty">Aucun dossier trouvé</div>
+            <div *ngFor="let d of dossierSearchResults" class="search-item" (click)="selectDossier(d)">
+              #{{ d.numeroDossier }} - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Motif <span class="required">*</span></label>
+        <input type="text" formControlName="motif" class="form-input" placeholder="Motif de l'hospitalisation">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Date d'entrée prévue</label>
+          <input type="date" formControlName="dateEntreePrevue" class="form-input">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date de sortie prévue</label>
+          <input type="date" formControlName="dateSortiePrevue" class="form-input">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Chambre</label>
+          <input type="text" formControlName="chambre" class="form-input" placeholder="N° chambre">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lit</label>
+          <input type="text" formControlName="lit" class="form-input" placeholder="N° lit">
+        </div>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Mode d'entrée</label>
+        <select formControlName="modeEntree" class="form-select">
+          <option value="programmee">Programmée</option>
+          <option value="urgence">Urgence</option>
+          <option value="transfert">Transfert</option>
+        </select>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'edit'">
+        <label class="form-label">Statut</label>
+        <select formControlName="statutHospi" class="form-select">
+          <option value="en_cours">En cours</option>
+          <option value="terminee">Terminée</option>
+          <option value="transferee">Transférée</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="submitting">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="submitting"></i>
+          {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

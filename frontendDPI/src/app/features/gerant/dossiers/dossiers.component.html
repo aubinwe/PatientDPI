@@ -1,0 +1,211 @@
+<div class="page-header">
+  <h2 class="page-title">Gestion des Dossiers Patients</h2>
+  <button class="btn btn-primary" (click)="openCreateForm()">+ Nouveau dossier</button>
+</div>
+
+@if (loading) {
+  <div class="loading-state">Chargement des dossiers...</div>
+} @else if (error) {
+  <div class="error-state">
+    <p>Erreur lors du chargement des dossiers.</p>
+    <button class="btn btn-retry" (click)="loadDossiers()">Réessayer</button>
+  </div>
+} @else {
+  <div class="data-table-wrapper">
+    @if (dossiers.length > 0) {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>N° Dossier</th>
+            <th>Patient</th>
+            <th>Date création</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of dossiers; track d.id) {
+            <tr>
+              <td><strong>{{ d.numero }}</strong></td>
+              <td>{{ d.patient_nom }} {{ d.patient_prenom }}</td>
+              <td>{{ d.date_creation }}</td>
+              <td>
+                <div class="action-btns">
+                  <button class="action-btn action-btn-delete" (click)="confirmDelete(d.id)">Supprimer</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <p class="empty-text">Aucun dossier trouvé.</p>
+    }
+  </div>
+}
+
+@if (showForm) {
+  <div class="modal-overlay" (click)="closeForm()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <h3>Nouveau dossier patient</h3>
+
+      @if (successMessage) {
+        <div class="alert alert-success">{{ successMessage }}</div>
+      }
+
+      <div class="search-section">
+        <label class="form-label">Rechercher un patient existant (optionnel)</label>
+        <div class="search-input-wrapper">
+          <input
+            type="text"
+            class="form-input"
+            placeholder="Nom, prénom, téléphone ou email..."
+            [value]="patientSearchQuery"
+            (input)="onPatientSearchInput($event)"
+            autocomplete="off"
+          />
+          @if (patientSearching) {
+            <div class="search-loading"><i class="fas fa-spinner fa-spin"></i></div>
+          }
+        </div>
+        @if (patientSearchResults.length > 0) {
+          <div class="search-results">
+            @for (p of patientSearchResults; track p.idPatient) {
+              <div class="search-result-item" [class.has-dossier]="p.hasDossier" (click)="selectPatient(p)">
+                <div class="search-result-header">
+                  <strong>{{ p.nom }} {{ p.prenom }}</strong>
+                  @if (p.hasDossier) {
+                    <span class="badge-dossier">Dossier existant</span>
+                  }
+                </div>
+                <span class="text-muted">{{ p.telephone }} — {{ p.email }}</span>
+              </div>
+            }
+          </div>
+        }
+        @if (selectedPatient) {
+          <div class="selected-patient-info">
+            <i class="fas fa-check-circle"></i>
+            <span>Patient sélectionné : <strong>{{ selectedPatient.nom }} {{ selectedPatient.prenom }}</strong></span>
+            <button type="button" class="btn-clear" (click)="clearPatientSelection()">
+              <i class="fas fa-times"></i> Changer
+            </button>
+          </div>
+        }
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="form-section-title">Identité du patient</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="nom">Nom <span class="required">*</span></label>
+            <input class="form-input" id="nom" formControlName="nom" placeholder="Nom du patient" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prenom">Prénom <span class="required">*</span></label>
+            <input class="form-input" id="prenom" formControlName="prenom" placeholder="Prénom du patient" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="sexe">Sexe <span class="required">*</span></label>
+            <select class="form-select" id="sexe" formControlName="sexe">
+              <option value="">Sélectionner</option>
+              <option value="M">Masculin</option>
+              <option value="F">Féminin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="groupeSanguin">Groupe sanguin</label>
+            <select class="form-select" id="groupeSanguin" formControlName="groupeSanguin">
+              <option value="">Non renseigné</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="dateNaissance">Date de naissance <span class="required">*</span></label>
+            <input class="form-input" id="dateNaissance" formControlName="dateNaissance" type="date" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="lieuNaissance">Lieu de naissance <span class="required">*</span></label>
+            <input class="form-input" id="lieuNaissance" formControlName="lieuNaissance" placeholder="Ouagadougou" />
+          </div>
+        </div>
+
+        <div class="form-section-title">Filiation</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nom du père</label>
+            <input class="form-input" formControlName="nomPere" placeholder="Nom du père" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prénom du père</label>
+            <input class="form-input" formControlName="prenomPere" placeholder="Prénom du père" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nom de la mère</label>
+            <input class="form-input" formControlName="nomMere" placeholder="Nom de la mère" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prénom de la mère</label>
+            <input class="form-input" formControlName="prenomMere" placeholder="Prénom de la mère" />
+          </div>
+        </div>
+
+        <div class="form-section-title">Contact d'urgence</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nom de la personne à prévenir</label>
+            <input class="form-input" formControlName="nomPersonnePrevenir" placeholder="Nom" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Prénom</label>
+            <input class="form-input" formControlName="prenomPersonnePrevenir" placeholder="Prénom" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="telephone">Téléphone <span class="required">*</span></label>
+            <input class="form-input" id="telephone" formControlName="telephone" type="tel" placeholder="70000000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="email">Email <span class="required">*</span></label>
+            <input class="form-input" id="email" formControlName="email" type="email" placeholder="patient@email.bf" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Contact personne à prévenir</label>
+          <input class="form-input" formControlName="contactPrevenir" placeholder="Numéro de téléphone" />
+        </div>
+
+        @if (!selectedPatient) {
+          <p class="form-hint">Le numéro de dossier et l'identifiant seront générés automatiquement.</p>
+        } @else {
+          <p class="form-hint">Seuls les champs de filiation et contact d'urgence sont modifiables pour ce patient.</p>
+        }
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-outline" (click)="closeForm()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="submitting">
+            @if (submitting) {
+              <i class="fas fa-spinner fa-spin"></i>
+            }
+            {{ selectedPatient ? 'Créer le dossier' : 'Créer patient et dossier' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

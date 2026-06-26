@@ -1,0 +1,83 @@
+<div class="page-header">
+  <h2 class="page-title">Patients Affectés</h2>
+  <button class="btn btn-primary" (click)="openCreateForm()">+ Affecter un patient</button>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des patients affectés...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des patients.</div>
+
+<div *ngIf="!loading && !error">
+  <div class="data-table-wrapper">
+    <table class="data-table" *ngIf="patients.length > 0">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Prénom</th>
+          <th>Service</th>
+          <th>Date affectation</th>
+          <th>Statut</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of patients">
+          <td>{{ p.nom }}</td>
+          <td>{{ p.prenom }}</td>
+          <td>{{ p.service }}</td>
+          <td>{{ p.date_affectation }}</td>
+          <td><span class="status-badge" [ngClass]="'status-' + p.statut">{{ p.statut }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="patients.length === 0" class="empty-text">Aucun patient affecté trouvé.</p>
+  </div>
+</div>
+
+<div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Affecter un patient</h3>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label">Patient</label>
+        <div class="search-container">
+          <input class="form-input" [value]="selectedPatientName" (input)="patientSearchQuery = $any($event.target).value; onPatientSearchInput()" placeholder="Rechercher un patient (nom, prénom)..." autocomplete="off" />
+          <div *ngIf="patientSearchQuery.length >= 2" class="search-results">
+            <div *ngIf="patientSearching" class="search-loading">Recherche...</div>
+            <div *ngIf="!patientSearching && patientSearchResults.length === 0" class="search-empty">Aucun patient trouvé</div>
+            <div *ngFor="let p of patientSearchResults" class="search-item" (click)="selectPatient(p)">
+              {{ p.nom }} {{ p.prenom }} <small>{{ p.telephone }}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="idService">Service <span class="required">*</span></label>
+        <select class="form-select" id="idService" formControlName="idService">
+          <option [ngValue]="null">Sélectionner un service</option>
+          <option *ngFor="let s of services" [ngValue]="s.id">{{ s.nom }}</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="dateAffectation">Date d'affectation <span class="required">*</span></label>
+          <input type="date" class="form-input" id="dateAffectation" formControlName="dateAffectation" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="statut">Statut</label>
+          <select class="form-select" id="statut" formControlName="statut">
+            <option value="en_cours">En cours</option>
+            <option value="termine">Terminé</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="motif">Motif d'affectation</label>
+        <textarea class="form-textarea" id="motif" formControlName="motif" placeholder="Motif de l'affectation..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="closeForm()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">Affecter</button>
+      </div>
+    </form>
+  </div>
+</div>

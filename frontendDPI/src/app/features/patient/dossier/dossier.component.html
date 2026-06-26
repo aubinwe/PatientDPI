@@ -1,0 +1,85 @@
+<h2 class="page-title">Mon Dossier Médical</h2>
+
+<div *ngIf="loading" class="loading-state">Chargement du dossier...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement du dossier.</div>
+
+<div *ngIf="dossier && !loading" class="dossier-container">
+  <section class="dossier-section">
+    <h3 class="section-title">Informations Personnelles</h3>
+    <div class="section-content">
+      <div class="info-row">
+        <span class="info-label">Nom</span>
+        <span class="info-value">{{ dossier.informations_personnelles.nom }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Prénom</span>
+        <span class="info-value">{{ dossier.informations_personnelles.prenom }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Date de naissance</span>
+        <span class="info-value">{{ dossier.informations_personnelles.date_naissance }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Sexe</span>
+        <span class="info-value">{{ dossier.informations_personnelles.sexe }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Téléphone</span>
+        <span class="info-value">{{ dossier.informations_personnelles.telephone }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Adresse</span>
+        <span class="info-value">{{ dossier.informations_personnelles.adresse }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="dossier-section">
+    <h3 class="section-title">Antécédents</h3>
+    <div class="section-content">
+      <table class="data-table" *ngIf="dossier.antecedents.length > 0">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ant of dossier.antecedents">
+            <td>{{ ant.type }}</td>
+            <td>{{ ant.description }}</td>
+            <td>{{ ant.date }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="dossier.antecedents.length === 0" class="empty-text">Aucun antécédent enregistré.</p>
+    </div>
+  </section>
+
+  <section class="dossier-section">
+    <h3 class="section-title">Consultations</h3>
+    <div class="section-content">
+      <table class="data-table" *ngIf="dossier.consultations.length > 0">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Motif</th>
+            <th>Diagnostic</th>
+            <th>Médecin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let cons of dossier.consultations">
+            <td>{{ cons.date }}</td>
+            <td>{{ cons.motif }}</td>
+            <td>{{ cons.diagnostic }}</td>
+            <td>{{ cons.medecin }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="dossier.consultations.length === 0" class="empty-text">Aucune consultation enregistrée.</p>
+    </div>
+  </section>
+</div>

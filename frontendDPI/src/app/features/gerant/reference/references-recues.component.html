@@ -1,0 +1,67 @@
+<div class="page-header">
+  <h2 class="page-title">Références Reçues</h2>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des références...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des références.</div>
+
+<div *ngIf="!loading && !error">
+  <div class="data-table-wrapper">
+    <table class="data-table" *ngIf="references.length > 0">
+      <thead>
+        <tr>
+          <th>Structure départ</th>
+          <th>Patient</th>
+          <th>Urgence</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of references">
+          <td>{{ r.structure_depart }}</td>
+          <td>{{ r.patient_nom }} {{ r.patient_prenom }}</td>
+          <td><span class="status-badge" [ngClass]="r.urgence">{{ r.urgence }}</span></td>
+          <td><span class="status-badge" [ngClass]="'status-' + r.statut">{{ r.statut }}</span></td>
+          <td>
+            <div class="action-btns">
+              <button class="action-btn action-btn-default" (click)="openTraiterForm(r)">Traiter</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="references.length === 0" class="empty-text">Aucune référence en attente.</p>
+  </div>
+</div>
+
+<div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Traiter la référence</h3>
+    <p class="reference-info" *ngIf="selectedReference">
+      Patient : {{ selectedReference.patient_nom }} {{ selectedReference.patient_prenom }}
+    </p>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label">Décision</label>
+        <div class="radio-group">
+          <label>
+            <input type="radio" formControlName="statut" value="acceptee" /> Accepter
+          </label>
+          <label>
+            <input type="radio" formControlName="statut" value="refusee" /> Refuser
+          </label>
+        </div>
+      </div>
+      <div class="form-group" *ngIf="form.value.statut === 'refusee'">
+        <label class="form-label" for="motifRefus">Motif du refus</label>
+        <textarea class="form-textarea" id="motifRefus" formControlName="motifRefus" placeholder="Motif du refus..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="closeForm()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">Valider</button>
+      </div>
+    </form>
+  </div>
+</div>

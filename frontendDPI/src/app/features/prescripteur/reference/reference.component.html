@@ -1,0 +1,91 @@
+<div class="page-header">
+  <h2 class="page-title">Demandes de Référence</h2>
+  <button (click)="openNewForm()" class="btn btn-primary">Nouvelle référence</button>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des références...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des références.</div>
+
+<div *ngIf="!loading && !error">
+  <div class="data-table-wrapper" *ngIf="references.length > 0">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Patient</th>
+          <th>Structure destination</th>
+          <th>Urgence</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of references">
+          <td>{{ r.date }}</td>
+          <td>{{ r.patient_nom }} {{ r.patient_prenom }}</td>
+          <td>{{ r.structure_destination }}</td>
+          <td><span class="status-badge" [class]="r.urgence">{{ r.urgence }}</span></td>
+          <td><span class="status-badge" [class]="'status-' + r.statut">{{ r.statut }}</span></td>
+          <td>
+            <div class="action-btns">
+              <button class="action-btn action-btn-view">Détails</button>
+              <button (click)="openEditForm(r)" class="action-btn action-btn-edit">Modifier</button>
+              <button (click)="confirmDelete(r)" class="action-btn action-btn-delete">Supprimer</button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p *ngIf="references.length === 0" class="empty-text">Aucune référence trouvée.</p>
+</div>
+
+<div *ngIf="showForm" class="modal-overlay">
+  <div class="modal-content">
+    <h3>{{ formMode === 'create' ? 'Nouvelle référence' : 'Modifier la référence' }}</h3>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Consultation</label>
+        <select formControlName="idConsultation" class="form-input">
+          <option [ngValue]="null">Sélectionner une consultation</option>
+          <option *ngFor="let c of consultations" [ngValue]="c.idConsultation">{{ c.dateConsultation }} - {{ c.patient_nom }} {{ c.patient_prenom }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Niveau d'urgence</label>
+        <select formControlName="niveauUrgence" class="form-select">
+          <option value="">Sélectionner</option>
+          <option value="urgent">Urgent</option>
+          <option value="semi_urgent">Semi-urgent</option>
+          <option value="non_urgent">Non urgent</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Description</label>
+        <textarea formControlName="descriptionRef" rows="3" class="form-textarea"></textarea>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Structure départ <span class="required">*</span></label>
+        <select formControlName="structureDepart" class="form-select">
+          <option [ngValue]="null">Sélectionner...</option>
+          <option *ngFor="let s of structures" [value]="s.nomSanitaire">{{ s.nomSanitaire }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Structure destination <span class="required">*</span></label>
+        <select formControlName="structureDestination" class="form-select">
+          <option [ngValue]="null">Sélectionner...</option>
+          <option *ngFor="let s of structures" [value]="s.nomSanitaire">{{ s.nomSanitaire }}</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" (click)="closeForm()" class="btn btn-outline" [disabled]="submitting">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting">
+          <i class="fas fa-spinner fa-spin" *ngIf="submitting"></i>
+          {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

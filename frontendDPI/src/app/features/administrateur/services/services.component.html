@@ -1,0 +1,57 @@
+<div class="page-header">
+  <h2>Gestion des Services</h2>
+  <button class="btn btn-primary" (click)="openCreateForm()">Nouveau service</button>
+</div>
+
+<div *ngIf="loading" class="loading-state">Chargement des services...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des services.</div>
+
+<div *ngIf="!loading && !error" class="data-table-wrapper">
+  <table class="data-table" *ngIf="services.length > 0">
+    <thead>
+      <tr>
+        <th>Service</th>
+        <th>Structure sanitaire</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let s of services">
+        <td>{{ s.nom }}</td>
+        <td>{{ s.description }}</td>
+        <td>{{ s.structureSanitaire }}</td>
+        <td class="action-btns">
+          <button class="action-btn action-btn-edit" (click)="openEditForm(s)">Modifier</button>
+          <button class="action-btn action-btn-delete" (click)="deleteItem(s.id)">Supprimer</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p *ngIf="services.length === 0" class="empty-text">Aucun service trouvé.</p>
+</div>
+
+<div *ngIf="showForm" class="modal-overlay">
+  <div class="modal-content">
+    <h3>{{ formMode === 'create' ? 'Nouveau service' : 'Modifier le service' }}</h3>
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label">Nom du service</label>
+        <input class="form-input" formControlName="nomService" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Structure sanitaire</label>
+        <select class="form-input" formControlName="idSanitaire">
+          <option value="">Sélectionner une structure</option>
+          <option *ngFor="let s of structures" [value]="s.id">{{ s.nom }}</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="closeForm()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">
+          {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

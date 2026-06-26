@@ -1,0 +1,57 @@
+@if (loading) {
+  <div class="loading-container">
+    <div class="dashboard-spinner"></div>
+    <p>Chargement de vos données...</p>
+  </div>
+} @else if (error) {
+  <div class="error-container">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3>Erreur de chargement</h3>
+    <p>Impossible de charger vos données.</p>
+    <button class="btn btn-retry" (click)="ngOnInit()">Réessayer</button>
+  </div>
+} @else {
+  <h2 class="dashboard-title">Tableau de bord Patient</h2>
+  <div class="stats-grid">
+    <app-stat-card
+      label="Consultations effectuées"
+      [value]="stats.consultationsEffectuees"
+      subtitle="Total des consultations"
+      subtitleClass="text-blue"
+      icon="fas fa-stethoscope"
+      iconBg="#1565C0"
+    />
+    <app-stat-card
+      label="Hospitalisations"
+      [value]="stats.hospitalisations"
+      subtitle="Patients hospitalisés"
+      subtitleClass="text-orange"
+      icon="fas fa-bed"
+      iconBg="#FF8F00"
+    />
+    <app-stat-card
+      label="Mises en observation"
+      [value]="stats.misesEnObservation"
+      subtitle="Patients en observation"
+      subtitleClass="text-green"
+      icon="fas fa-eye"
+      iconBg="#2E7D32"
+    />
+    <app-stat-card
+      label="Références reçues"
+      [value]="stats.referencesRecues"
+      subtitle="Références entrantes"
+      subtitleClass="text-red"
+      icon="fas fa-exchange-alt"
+      iconBg="#C62828"
+    />
+    <app-stat-card
+      label="Documents disponibles"
+      [value]="stats.documentsDisponibles"
+      subtitle="Documents en ligne"
+      subtitleClass="text-blue"
+      icon="fas fa-file"
+      iconBg="#1565C0"
+    />
+  </div>
+}

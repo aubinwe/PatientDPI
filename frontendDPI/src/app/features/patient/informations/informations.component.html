@@ -1,0 +1,91 @@
+<h2 class="page-title">Informations Médicales</h2>
+
+<div *ngIf="loading" class="loading-state">Chargement des informations médicales...</div>
+
+<div *ngIf="error" class="error-state">Erreur lors du chargement des informations.</div>
+
+<div *ngIf="info && !loading" class="info-container">
+  <section class="info-card">
+    <h3 class="card-title">Allergies</h3>
+    <table class="data-table" *ngIf="info.allergies.length > 0">
+      <thead>
+        <tr>
+          <th>Allergène</th>
+          <th>Réaction</th>
+          <th>Gravité</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of info.allergies">
+          <td>{{ a.allergene }}</td>
+          <td>{{ a.reaction }}</td>
+          <td><span class="status-badge" [class]="'gravite-' + a.gravite">{{ a.gravite }}</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="info.allergies.length === 0" class="empty-text">Aucune allergie enregistrée.</p>
+  </section>
+
+  <section class="info-card">
+    <h3 class="card-title">Traitements en Cours</h3>
+    <table class="data-table" *ngIf="info.traitements.length > 0">
+      <thead>
+        <tr>
+          <th>Médicament</th>
+          <th>Posologie</th>
+          <th>Date de début</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let t of info.traitements">
+          <td>{{ t.medicament }}</td>
+          <td>{{ t.posologie }}</td>
+          <td>{{ t.date_debut }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="info.traitements.length === 0" class="empty-text">Aucun traitement en cours.</p>
+  </section>
+
+  <section class="info-card">
+    <h3 class="card-title">Vaccinations</h3>
+    <table class="data-table" *ngIf="info.vaccinations.length > 0">
+      <thead>
+        <tr>
+          <th>Vaccin</th>
+          <th>Date</th>
+          <th>Rappel</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let v of info.vaccinations">
+          <td>{{ v.vaccin }}</td>
+          <td>{{ v.date }}</td>
+          <td>{{ v.rappel }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="info.vaccinations.length === 0" class="empty-text">Aucune vaccination enregistrée.</p>
+  </section>
+
+  <section class="info-card">
+    <h3 class="card-title">Pathologies</h3>
+    <table class="data-table" *ngIf="info.pathologies.length > 0">
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Diagnostic</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let p of info.pathologies">
+          <td>{{ p.nom }}</td>
+          <td>{{ p.diagnostic }}</td>
+          <td>{{ p.date }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <p *ngIf="info.pathologies.length === 0" class="empty-text">Aucune pathologie enregistrée.</p>
+  </section>
+</div>

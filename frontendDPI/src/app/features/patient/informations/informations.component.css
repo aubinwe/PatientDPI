@@ -1,0 +1,98 @@
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #212121;
+  margin-bottom: 20px;
+}
+
+.loading-state,
+.error-state {
+  padding: 40px;
+  text-align: center;
+  color: #757575;
+  font-size: 16px;
+}
+
+.error-state {
+  color: #C62828;
+}
+
+.info-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.info-card {
+  background: white;
+  border: 1px solid #E0E0E0;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.card-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #212121;
+  margin: 0 0 16px 0;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #f5f5f5;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.data-table th {
+  background: #f5f5f5;
+  padding: 12px 16px;
+  text-align: left;
+  font-weight: 600;
+  font-size: 13px;
+  color: #757575;
+  text-transform: uppercase;
+}
+
+.data-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid #E0E0E0;
+  font-size: 14px;
+}
+
+.data-table tr:hover {
+  background: #f9f9f9;
+}
+
+.empty-text {
+  color: #9E9E9E;
+  font-style: italic;
+  padding: 12px 0;
+}
+
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.gravite-legere {
+  background: #E8F5E9;
+  color: #2E7D32;
+}
+
+.gravite-moderee {
+  background: #FFF3E0;
+  color: #E65100;
+}
+
+.gravite-grave {
+  background: #FFEBEE;
+  color: #C62828;
+}

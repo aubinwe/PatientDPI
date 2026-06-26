@@ -1,0 +1,65 @@
+@if (loading) {
+  <div class="loading-container">
+    <div class="dashboard-spinner"></div>
+    <p>Chargement des données...</p>
+  </div>
+} @else if (error) {
+  <div class="error-container">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3>Erreur de chargement</h3>
+    <p>Impossible de charger les statistiques.</p>
+    <button class="btn btn-retry" (click)="ngOnInit()">Réessayer</button>
+  </div>
+} @else {
+  <h2 class="dashboard-title">Tableau de bord Administrateur</h2>
+  <div class="stats-grid">
+    <app-stat-card
+      label="Total utilisateurs"
+      [value]="totalUtilisateurs()"
+      subtitle="Tous les utilisateurs"
+      subtitleClass="text-blue"
+      icon="fas fa-users"
+      iconBg="#1565C0"
+    />
+    <app-stat-card
+      label="Gérants enregistrés"
+      [value]="getNb('gerant')"
+      subtitle="Gérants actifs"
+      subtitleClass="text-green"
+      icon="fas fa-user-tie"
+      iconBg="#2E7D32"
+    />
+    <app-stat-card
+      label="Prescripteurs"
+      [value]="getNb('prescripteur')"
+      subtitle="Prescripteurs actifs"
+      subtitleClass="text-green"
+      icon="fas fa-user-md"
+      iconBg="#2E7D32"
+    />
+    <app-stat-card
+      label="Patients enregistrés"
+      [value]="stats.totalPatients"
+      subtitle="Patients dans le système"
+      subtitleClass="text-orange"
+      icon="fas fa-user-injured"
+      iconBg="#FF8F00"
+    />
+    <app-stat-card
+      label="Services actifs"
+      [value]="stats.totalServices"
+      subtitle="Services en ligne"
+      subtitleClass="text-blue"
+      icon="fas fa-hospital"
+      iconBg="#1565C0"
+    />
+    <app-stat-card
+      label="Structures sanitaires"
+      [value]="stats.totalStructures"
+      subtitle="Établissements de santé"
+      subtitleClass="text-green"
+      icon="fas fa-building"
+      iconBg="#2E7D32"
+    />
+  </div>
+}

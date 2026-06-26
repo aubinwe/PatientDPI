@@ -1,0 +1,228 @@
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed">
+    <!-- Logo -->
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <i class="fas fa-plus"></i>
+      </div>
+      <span class="brand-text">GDP Santé</span>
+      <button class="sidebar-toggle" (click)="toggleCollapse()" title="Réduire">
+        <i class="fas fa-grip-lines-vertical"></i>
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <!-- ==================== PATIENT ==================== -->
+      @if (role === 'patient') {
+        <div class="nav-section-label">Application</div>
+        <a routerLink="/patient/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-th-large"></i></span>
+          <span class="nav-label">Tableau de Bord</span>
+        </a>
+
+        <div class="nav-section-label">Mon Espace</div>
+        <a routerLink="/patient/dossier" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-folder-open"></i></span>
+          <span class="nav-label">Mon Dossier</span>
+        </a>
+        <a routerLink="/patient/informations-medicales" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-notes-medical"></i></span>
+          <span class="nav-label">Mes Informations</span>
+        </a>
+        <a routerLink="/patient/documents" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-file-medical"></i></span>
+          <span class="nav-label">Mes Documents</span>
+        </a>
+        <a routerLink="/patient/profil" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-user-cog"></i></span>
+          <span class="nav-label">Mon Profil</span>
+        </a>
+      }
+
+      <!-- ==================== GÉRANT ==================== -->
+      @if (role === 'gerant' || role === 'prescripteur') {
+        <div class="nav-section-label">Application</div>
+        <a routerLink="/gerant/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-th-large"></i></span>
+          <span class="nav-label">Tableau de Bord</span>
+        </a>
+
+        <div class="nav-section-label">Gestion Patients</div>
+        <a routerLink="/gerant/dossiers" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-folder-open"></i></span>
+          <span class="nav-label">Dossiers Patients</span>
+        </a>
+        <a routerLink="/gerant/admissions" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-door-open"></i></span>
+          <span class="nav-label">Admissions</span>
+        </a>
+        <a routerLink="/gerant/patients-affectes" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-users"></i></span>
+          <span class="nav-label">Patients Affectés</span>
+        </a>
+        <a routerLink="/gerant/references/recues" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-exchange-alt"></i></span>
+          <span class="nav-label">Références Reçues</span>
+        </a>
+        <a routerLink="/gerant/statistiques" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-chart-bar"></i></span>
+          <span class="nav-label">Statistiques</span>
+        </a>
+      }
+
+      <!-- ==================== PRESCRIPTEUR ==================== -->
+      @if (role === 'prescripteur') {
+        <div class="nav-section-label">Actes Médicaux</div>
+        <a routerLink="/prescripteur/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-chart-line"></i></span>
+          <span class="nav-label">Dashboard Médical</span>
+        </a>
+        <a routerLink="/prescripteur/consultations" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-stethoscope"></i></span>
+          <span class="nav-label">Consultations</span>
+        </a>
+        <a routerLink="/prescripteur/hospitalisations" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-hospital"></i></span>
+          <span class="nav-label">Hospitalisations</span>
+        </a>
+        <a routerLink="/prescripteur/observations" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-eye"></i></span>
+          <span class="nav-label">Observations</span>
+        </a>
+        <a routerLink="/prescripteur/ordonnances" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-prescription"></i></span>
+          <span class="nav-label">Ordonnances</span>
+        </a>
+        <a routerLink="/prescripteur/antecedents" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-notes-medical"></i></span>
+          <span class="nav-label">Antécédents</span>
+        </a>
+
+        <div class="nav-section-label">Transferts</div>
+        <a routerLink="/prescripteur/references" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-share-alt"></i></span>
+          <span class="nav-label">Références</span>
+        </a>
+        <a routerLink="/prescripteur/contre-references" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-undo-alt"></i></span>
+          <span class="nav-label">Contre-Références</span>
+        </a>
+
+        <div class="nav-section-label">Suivi Patients</div>
+        <a routerLink="/prescripteur/patients-affectes" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-users"></i></span>
+          <span class="nav-label">Patients Affectés</span>
+        </a>
+      }
+
+      <!-- ==================== ADMIN ==================== -->
+      @if (role === 'administrateur') {
+        <div class="nav-section-label">Application</div>
+        <a routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-th-large"></i></span>
+          <span class="nav-label">Tableau de Bord</span>
+        </a>
+
+        <div class="nav-section-label">Administration</div>
+        <a routerLink="/admin/utilisateurs" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-users-cog"></i></span>
+          <span class="nav-label">Utilisateurs</span>
+        </a>
+        <a routerLink="/admin/services" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-clinic-medical"></i></span>
+          <span class="nav-label">Services</span>
+        </a>
+        <a routerLink="/admin/structures" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-hospital-alt"></i></span>
+          <span class="nav-label">Structures</span>
+        </a>
+
+        <div class="nav-section-label">Supervision</div>
+        <a routerLink="/admin/audit" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-history"></i></span>
+          <span class="nav-label">Journal d'Audit</span>
+        </a>
+        <a routerLink="/admin/rapports" routerLinkActive="active" class="nav-item">
+          <span class="nav-icon"><i class="fas fa-chart-pie"></i></span>
+          <span class="nav-label">Rapports</span>
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-version">GDP Santé v2.0</div>
+      <div class="sidebar-country">Burkina Faso 🇧🇫</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-area" [class.expanded]="sidebarCollapsed">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" (click)="toggleMobile()" id="menu-toggle-btn">
+          <i class="fas fa-bars"></i>
+        </button>
+        <div class="topbar-title">
+          <span class="title-system">Feuille individuelle de soins</span>
+          <span class="title-country">(BURKINA FASO)</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Online status -->
+        <div class="online-badge">
+          <span class="online-dot"></span>
+          <span class="online-label">En ligne</span>
+        </div>
+
+        <!-- User info -->
+        <div class="user-menu" (click)="toggleUserMenu()" id="user-menu-toggle">
+          <div class="user-avatar">{{ initials }}</div>
+          <div class="user-details">
+            <div class="user-name">{{ fullName }}</div>
+            <div class="user-email">{{ currentUser?.role | titlecase }}</div>
+          </div>
+          <i class="fas fa-chevron-down user-chevron" [class.rotated]="userMenuOpen"></i>
+        </div>
+
+        <!-- User dropdown -->
+        @if (userMenuOpen) {
+          <div class="user-dropdown" id="user-dropdown">
+            <div class="dropdown-header">
+              <div class="dropdown-avatar">{{ initials }}</div>
+              <div>
+                <div class="dropdown-name">{{ fullName }}</div>
+                <div class="dropdown-role">{{ roleLabels[role] || role }}</div>
+              </div>
+            </div>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item danger" (click)="logout()">
+              <i class="fas fa-sign-out-alt"></i>
+              Déconnexion
+            </button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <!-- Breadcrumb -->
+    <div class="breadcrumb-bar">
+      <span class="breadcrumb-home"><i class="fas fa-home"></i></span>
+      <span class="breadcrumb-sep">›</span>
+      <span class="breadcrumb-current">{{ pageTitle }}</span>
+    </div>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile overlay -->
+@if (mobileMenuOpen) {
+  <div class="mobile-overlay" (click)="toggleMobile()"></div>
+}
