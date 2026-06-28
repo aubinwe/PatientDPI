@@ -51,20 +51,26 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
           <table class="data-table">
             <thead>
               <tr>
+                <th>N° Ordonnance</th>
                 <th>Date</th>
                 <th>Patient</th>
                 <th>Prescripteur</th>
-                <th>Nbr Médicaments</th>
+                <th>Médicaments</th>
+                <th>Voies</th>
+                <th>Valeur (FCFA)</th>
                 <th class="cell-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
               @for (ord of ordonnances; track ord.id) {
                 <tr>
-                  <td>{{ ord.date | date:'shortDate' }}</td>
+                  <td><code>{{ ord.numeroOrdonnance }}</code></td>
+                  <td>{{ ord.date | date:'short' }}</td>
                   <td>{{ ord.patient_nom }} {{ ord.patient_prenom }}</td>
                   <td>{{ ord.prescripteur_nom }}</td>
                   <td>{{ ord.lignesCount }}</td>
+                  <td>{{ ord.voies }}</td>
+                  <td>{{ ord.valeur ? (ord.valeur | number:'1.0-0') : '—' }}</td>
                   <td class="cell-actions">
                     <div class="action-btns">
                       <button class="action-btn action-btn-view" (click)="genererFiche(ord.id)"><i class="fas fa-file-pdf"></i> PDF</button>
@@ -81,8 +87,8 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
     <!-- Modal Form -->
     @if (showForm) {
       <div class="modal-overlay">
-        <div class="modal-content" style="max-width: 600px;">
-          <h3>Créer une Ordonnance</h3>
+        <div class="modal-content" style="max-width: 700px;">
+          <h3><i class="fas fa-prescription"></i> Créer une Ordonnance</h3>
           <form [formGroup]="form" (ngSubmit)="onSubmit()">
 
             <div class="form-group">
@@ -90,7 +96,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
               <select formControlName="idConsultation" class="form-select" (change)="onConsultationChange()">
                 <option [ngValue]="null">Sélectionner une consultation</option>
                 @for (c of consultations; track c.idConsultation) {
-                  <option [ngValue]="c.idConsultation">{{ c.dateConsultation }} - {{ c.patient_nom }} {{ c.patient_prenom }}</option>
+                  <option [ngValue]="c.idConsultation">{{ c.dateConsultation }} — {{ c.patient_nom }} {{ c.patient_prenom }}</option>
                 }
               </select>
             </div>
@@ -98,8 +104,8 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
             <div class="form-group">
               <label class="form-label">Dossier Patient</label>
               <div class="search-input-wrapper">
-                <input type="text" class="form-input" 
-                       placeholder="Rechercher par numéro de dossier ou nom..." 
+                <input type="text" class="form-input"
+                       placeholder="Rechercher par numéro de dossier ou nom..."
                        [formControl]="dossierSearchControl">
                 @if (dossierSearching) {
                   <div class="search-loading"><i class="fas fa-spinner fa-spin"></i></div>
@@ -108,8 +114,8 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
               @if (dossierSearchResults.length > 0) {
                 <div class="search-results">
                   @for (d of dossierSearchResults; track d.idDossier) {
-                    <div class="search-result-item" (click)="selectDossier(d)">
-                      <strong>#{{ d.numeroDossier }}</strong> - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+                    <div class="search-result-item" (mousedown)="$event.preventDefault()" (click)="selectDossier(d)">
+                      <strong>#{{ d.numeroDossier }}</strong> — {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
                     </div>
                   }
                 </div>
@@ -123,11 +129,11 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
 
             <div class="form-group">
               <label class="form-label">Notes globales (facultatif)</label>
-              <textarea formControlName="notes" class="form-textarea" rows="2"></textarea>
+              <textarea formControlName="notes" class="form-textarea" rows="2" placeholder="Instructions générales..."></textarea>
             </div>
 
             <hr class="my-4">
-            
+
             <div class="form-group-header flex justify-between align-center mb-3">
               <h4 class="m-0">Médicaments</h4>
               <button type="button" class="btn btn-outline btn-sm" (click)="addLigne()">
@@ -137,7 +143,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
 
             <div formArrayName="lignes">
               @for (ligne of lignes.controls; track $index; let i = $index) {
-                <div [formGroupName]="i" class="ligne-card mb-3 p-3 bg-light border-radius">
+                <div [formGroupName]="i" class="ligne-card mb-3 p-3 border-radius">
                   <div class="flex justify-between mb-2">
                     <strong>Médicament #{{ i + 1 }}</strong>
                     <button type="button" class="btn-icon text-red" (click)="removeLigne(i)" *ngIf="lignes.length > 1">
@@ -146,21 +152,57 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
                   </div>
                   <div class="grid-2-cols gap-3 mb-2">
                     <div>
-                      <label class="form-label text-sm">Nom du médicament</label>
-                      <input type="text" formControlName="medicament" class="form-input form-input-sm" required>
+                      <label class="form-label text-sm">Nom du médicament <span class="required">*</span></label>
+                      <input type="text" formControlName="medicament" class="form-input form-input-sm" placeholder="Ex: Amoxicilline">
                     </div>
                     <div>
-                      <label class="form-label text-sm">Posologie (ex: 1 cp matin et soir)</label>
-                      <input type="text" formControlName="posologie" class="form-input form-input-sm" required>
+                      <label class="form-label text-sm">Posologie <span class="required">*</span></label>
+                      <input type="text" formControlName="posologie" class="form-input form-input-sm" placeholder="Ex: 1 cp matin et soir">
                     </div>
                   </div>
-                  <div>
-                    <label class="form-label text-sm">Durée (ex: 5 jours)</label>
-                    <input type="text" formControlName="duree" class="form-input form-input-sm" required>
+                  <div class="grid-2-cols gap-3 mb-2">
+                    <div>
+                      <label class="form-label text-sm">Voie d'administration <span class="required">*</span></label>
+                      <select formControlName="voieAdministration" class="form-input form-input-sm">
+                        <option value="">Sélectionner</option>
+                        <option value="orale">Orale</option>
+                        <option value="injectable">Injectable</option>
+                        <option value="intraveineuse">Intraveineuse (IV)</option>
+                        <option value="intramusculaire">Intramusculaire (IM)</option>
+                        <option value="sous-cutanee">Sous-cutanée (SC)</option>
+                        <option value="rectale">Rectale</option>
+                        <option value="topique">Topique (cutanée)</option>
+                        <option value="inhalation">Inhalation</option>
+                        <option value="oculaire">Oculaire</option>
+                        <option value="auriculaire">Auriculaire</option>
+                        <option value="nasale">Nasale</option>
+                        <option value="vaginale">Vaginale</option>
+                        <option value="sublinguale">Sublinguale</option>
+                        <option value="transdermique">Transdermique</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="form-label text-sm">Fréquence <span class="required">*</span></label>
+                      <input type="text" formControlName="frequence" class="form-input form-input-sm" placeholder="Ex: 3 fois/jour">
+                    </div>
                   </div>
-                  <div>
-                    <label class="form-label text-sm">Fréquence (ex: 3 fois/jour)</label>
-                    <input type="text" formControlName="frequence" class="form-input form-input-sm" required>
+                  <div class="grid-3-cols gap-3 mb-2">
+                    <div>
+                      <label class="form-label text-sm">Durée <span class="required">*</span></label>
+                      <input type="text" formControlName="duree" class="form-input form-input-sm" placeholder="Ex: 7 jours">
+                    </div>
+                    <div>
+                      <label class="form-label text-sm">Quantité</label>
+                      <input type="number" formControlName="quantite" class="form-input form-input-sm" placeholder="Ex: 20" min="1">
+                    </div>
+                    <div>
+                      <label class="form-label text-sm">Prix unitaire (FCFA)</label>
+                      <input type="number" formControlName="prixUnitaire" class="form-input form-input-sm" placeholder="Ex: 500" min="0">
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label text-sm">Instructions spécifiques</label>
+                    <input type="text" formControlName="instructions" class="form-input form-input-sm" placeholder="Ex: À prendre pendant les repas">
                   </div>
                 </div>
               }
@@ -170,7 +212,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
               <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="submitting">Annuler</button>
               <button type="submit" class="btn btn-primary" [disabled]="form.invalid || lignes.length === 0 || submitting">
                 <i class="fas fa-spinner fa-spin" *ngIf="submitting"></i>
-                {{ submitting ? 'Enregistrement...' : 'Créer l\\'ordonnance' }}
+                {{ submitting ? 'Enregistrement...' : 'Créer l\'ordonnance' }}
               </button>
             </div>
           </form>
@@ -181,6 +223,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
   styles: [`
     .ligne-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
     .grid-2-cols { display: grid; grid-template-columns: 1fr 1fr; }
+    .grid-3-cols { display: grid; grid-template-columns: 1fr 1fr 1fr; }
     .text-sm { font-size: 11px; margin-bottom: 2px; }
     .form-input-sm { padding: 6px 10px; font-size: 13px; }
     .btn-icon { background: none; border: none; cursor: pointer; }
@@ -190,6 +233,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
     .search-result-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
     .search-result-item:hover { background: #f8fafc; color: #2E7D32; }
     .search-input-wrapper { position: relative; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.8rem; color: #475569; }
   `]
 })
 export class OrdonnancesComponent implements OnInit {
@@ -255,13 +299,18 @@ export class OrdonnancesComponent implements OnInit {
           const dossier = r['dossierPatient'];
           const user = dossier?.patient?.user;
           const prescripteur = r['prescripteur']?.user;
+          const lignes = r['lignes'] ?? [];
+          const voies = [...new Set(lignes.map((l: any) => l.voieAdministration).filter(Boolean))].join(', ');
           return {
             id: r['idOrdonnance'],
+            numeroOrdonnance: r['numeroOrdonnance'] ?? '',
             date: r['datePrescription'] || r['created_at'],
             patient_nom: user?.nom || '',
             patient_prenom: user?.prenom || '',
             prescripteur_nom: prescripteur ? `${prescripteur.prenom} ${prescripteur.nom}` : '',
-            lignesCount: Array.isArray(r['lignes']) ? r['lignes'].length : 0
+            lignesCount: lignes.length,
+            voies: voies || '—',
+            valeur: r['valeur'] ?? null,
           };
         });
       })
@@ -296,7 +345,7 @@ export class OrdonnancesComponent implements OnInit {
     const selected = this.consultations.find(c => c.idConsultation === this.form.value.idConsultation);
     if (selected?.idDossier) {
       this.form.patchValue({ idDossier: selected.idDossier });
-      this.selectedDossierLabel = `#${selected.patient_nom} ${selected.patient_prenom}`;
+      this.selectedDossierLabel = `${selected.patient_nom} ${selected.patient_prenom}`;
     }
   }
 
@@ -306,13 +355,18 @@ export class OrdonnancesComponent implements OnInit {
       const dossier = r['dossierPatient'];
       const user = dossier?.patient?.user;
       const prescripteur = r['prescripteur']?.user;
+      const lignes = r['lignes'] ?? [];
+      const voies = [...new Set(lignes.map((l: any) => l.voieAdministration).filter(Boolean))].join(', ');
       return {
         id: r['idOrdonnance'],
+        numeroOrdonnance: r['numeroOrdonnance'] ?? '',
         date: r['datePrescription'] || r['created_at'],
         patient_nom: user?.nom || '',
         patient_prenom: user?.prenom || '',
         prescripteur_nom: prescripteur ? `${prescripteur.prenom} ${prescripteur.nom}` : '',
-        lignesCount: Array.isArray(r['lignes']) ? r['lignes'].length : 0
+        lignesCount: lignes.length,
+        voies: voies || '—',
+        valeur: r['valeur'] ?? null,
       };
     }).subscribe({
       next: (res) => { this.ordonnances = res; this.loading = false; },
@@ -322,7 +376,7 @@ export class OrdonnancesComponent implements OnInit {
 
   selectDossier(d: any): void {
     this.form.patchValue({ idDossier: d.idDossier });
-    this.selectedDossierLabel = `#${d.numeroDossier} - ${d.patient.user.nom} ${d.patient.user.prenom}`;
+    this.selectedDossierLabel = `#${d.numeroDossier} — ${d.patient.user.nom} ${d.patient.user.prenom}`;
     this.dossierSearchControl.setValue('', { emitEvent: false });
     this.dossierSearchResults = [];
   }
@@ -346,8 +400,12 @@ export class OrdonnancesComponent implements OnInit {
     this.lignes.push(this.fb.group({
       medicament: ['', Validators.required],
       posologie: ['', Validators.required],
-      duree: ['', Validators.required],
+      voieAdministration: ['', Validators.required],
       frequence: ['', Validators.required],
+      duree: ['', Validators.required],
+      quantite: [null as number | null],
+      prixUnitaire: [null as number | null],
+      instructions: [''],
     }));
   }
 
@@ -358,7 +416,7 @@ export class OrdonnancesComponent implements OnInit {
   onSubmit(): void {
     if (this.form.invalid || this.submitting) return;
     this.submitting = true;
-    
+
     this.api.post('prescripteur/ordonnances', this.form.value).subscribe({
       next: () => {
         this.notification.success('Succès', 'Ordonnance créée avec succès');
@@ -373,6 +431,20 @@ export class OrdonnancesComponent implements OnInit {
   }
 
   genererFiche(id: number): void {
-    alert("Fonctionnalité PDF à intégrer avec le backend pour l'ordonnance #" + id);
+    this.api.downloadBlob(`prescripteur/ordonnances/${id}/pdf`).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ordonnance-${id}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      },
+      error: () => {
+        this.notification.error('Erreur', 'Impossible de télécharger le PDF.');
+      }
+    });
   }
 }

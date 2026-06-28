@@ -16,6 +16,7 @@ class PrescripteurResource extends JsonResource
             'idPrescripteur' => $this->idPrescripteur,
             'specialite' => $this->specialite,
             'numeroOrdre' => $this->numeroOrdre,
+            'disponibilite' => $this->disponibilite ?? 'disponible',
             'user' => $userLoaded ? new UtilisateurResource($this->gerant->user) : null,
             'gerant' => new GerantResource($this->whenLoaded('gerant')),
             'createdAt' => $this->created_at,

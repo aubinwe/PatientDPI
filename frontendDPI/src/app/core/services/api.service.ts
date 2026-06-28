@@ -1,4 +1,4 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable, retry, timer } from 'rxjs';
 
@@ -79,5 +79,13 @@ export class ApiService {
   /** POST to a sub-action endpoint e.g. /prescripteur/hospitalisations/5/sortie */
   action<T>(path: string, id: number | string, action: string, body?: unknown): Observable<T> {
     return this.http.post<T>(`${this.apiUrl}/${path}/${id}/${action}`, body ?? {});
+  }
+
+  /** GET as Blob for file downloads (PDF, images, etc.) */
+  downloadBlob(path: string): Observable<Blob> {
+    return this.http.get(`${this.apiUrl}/${path}`, {
+      responseType: 'blob',
+      headers: new HttpHeaders({ 'Accept': 'application/pdf' }),
+    });
   }
 }

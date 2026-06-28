@@ -10,11 +10,13 @@ use App\Http\Controllers\Gerant\AdmissionController;
 use App\Http\Controllers\Gerant\GerantController;
 use App\Http\Controllers\Gerant\ReferenceController as GerantReferenceController;
 use App\Http\Controllers\Patient\DossierPatientController;
+use App\Http\Controllers\Patient\OrdonnanceController as PatientOrdonnanceController;
 use App\Http\Controllers\Patient\PatientController;
 use App\Http\Controllers\Prescripteur\ActesMedicalController;
 use App\Http\Controllers\Prescripteur\AntecedentController;
 use App\Http\Controllers\Prescripteur\ConsultationController;
 use App\Http\Controllers\Prescripteur\DashboardController as PrescripteurDashboardController;
+use App\Http\Controllers\Prescripteur\DossierPatientController as PrescripteurDossierPatientController;
 use App\Http\Controllers\Prescripteur\HospitalisationController;
 use App\Http\Controllers\Prescripteur\MiseEnObservationController;
 use App\Http\Controllers\Prescripteur\OrdonnanceController;
@@ -69,7 +71,9 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/documents', [PatientController::class, 'mesDocuments']);
         Route::post('/documents/upload', [PatientController::class, 'uploaderDocument']);
         Route::get('/documents/{id}/download', [PatientController::class, 'telechargerDocument']);
+        Route::get('/ordonnances', [PatientController::class, 'mesOrdonnances']);
         Route::put('/profil', [PatientController::class, 'updateProfil']);
+        Route::get('/ordonnances/{id}/pdf', [PatientOrdonnanceController::class, 'downloadPdf']);
     });
 
     /*
@@ -88,11 +92,14 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/services-liste', [GerantController::class, 'listServices']);
         Route::get('/structures-liste', [GerantController::class, 'listStructures']);
         Route::get('/prescripteurs/{idService}', [GerantController::class, 'listPrescripteurs']);
+        Route::get('/mes-prescripteurs', [GerantController::class, 'monServicePrescripteurs']);
         Route::get('/patients-affectes', [GerantController::class, 'patientsAffectes']);
         Route::post('/affectations', [GerantController::class, 'affecterPatient']);
         Route::get('/references/recues', [GerantReferenceController::class, 'index']);
         Route::post('/references/{id}/accepter', [GerantReferenceController::class, 'accepter']);
         Route::post('/references/{id}/refuser', [GerantReferenceController::class, 'refuser']);
+        Route::post('/references/{id}/transferer', [GerantReferenceController::class, 'transferer']);
+        Route::get('/prescripteurs-disponibles/{idService}', [GerantReferenceController::class, 'prescripteursDisponibles']);
         Route::get('/statistiques', [GerantController::class, 'statistiques']);
     });
 
@@ -103,6 +110,10 @@ Route::middleware('auth:api')->group(function () {
     Route::middleware('role:prescripteur')->prefix('prescripteur')->group(function () {
         Route::get('/dashboard', [PrescripteurDashboardController::class, 'statistiques']);
         Route::get('/statistiques', [PrescripteurDashboardController::class, 'statistiques']);
+
+        // Dossier patient (prescripteur)
+        Route::get('/dossiers/{id}', [PrescripteurDossierPatientController::class, 'show']);
+        Route::put('/dossiers/{id}', [PrescripteurDossierPatientController::class, 'update']);
 
         // Consultations
         Route::apiResource('/consultations', ConsultationController::class);
@@ -121,6 +132,8 @@ Route::middleware('auth:api')->group(function () {
 
         // Références
         Route::apiResource('/references', ReferenceController::class);
+        Route::post('/references/{id}/envoyer', [ReferenceController::class, 'envoyer']);
+        Route::get('/references/{id}/fiche', [ReferenceController::class, 'genererFiche']);
         Route::post('/contre-references', [ReferenceController::class, 'contreReference']);
         Route::get('/contre-references/{id}/fiche', [ReferenceController::class, 'genererFiche']);
 
@@ -133,6 +146,9 @@ Route::middleware('auth:api')->group(function () {
         // Ordonnances
         Route::apiResource('/ordonnances', OrdonnanceController::class);
         Route::get('/ordonnances/{id}/pdf', [OrdonnanceController::class, 'genererPdf']);
+
+        // Disponibilité
+        Route::post('/disponibilite', [PrescripteurDashboardController::class, 'updateDisponibilite']);
     });
 
     /*

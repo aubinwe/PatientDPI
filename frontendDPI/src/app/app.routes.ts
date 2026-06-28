@@ -22,6 +22,7 @@ export const routes: Routes = [
       { path: 'dossier', loadComponent: () => import('./features/patient/dossier/dossier.component').then(m => m.DossierComponent) },
       { path: 'informations-medicales', loadComponent: () => import('./features/patient/informations/informations.component').then(m => m.InformationsComponent) },
       { path: 'documents', loadComponent: () => import('./features/patient/documents/documents.component').then(m => m.DocumentsComponent) },
+      { path: 'ordonnances', loadComponent: () => import('./features/patient/ordonnances/patient-ordonnances.component').then(m => m.PatientOrdonnancesComponent) },
       { path: 'profil', loadComponent: () => import('./features/patient/profil/profil.component').then(m => m.ProfilComponent) },
     ]
   },
@@ -37,6 +38,7 @@ export const routes: Routes = [
       { path: 'references/recues', loadComponent: () => import('./features/gerant/reference/references-recues.component').then(m => m.ReferencesRecuesComponent) },
       { path: 'patients-affectes', loadComponent: () => import('./features/gerant/patients/patients-affectes.component').then(m => m.PatientsAffectesComponent) },
       { path: 'statistiques', loadComponent: () => import('./features/gerant/statistiques/statistiques.component').then(m => m.StatistiquesComponent) },
+      { path: 'prescripteurs', loadComponent: () => import('./features/gerant/prescripteurs/prescripteurs.component').then(m => m.GerantPrescripteursComponent) },
     ]
   },
 

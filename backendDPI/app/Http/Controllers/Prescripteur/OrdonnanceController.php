@@ -8,8 +8,10 @@ use App\Http\Controllers\Controller;
 use App\Models\LigneOrdonnance;
 use App\Models\Ordonnance;
 use App\Models\Sequence;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class OrdonnanceController extends Controller
@@ -103,17 +105,25 @@ class OrdonnanceController extends Controller
         return response()->json(['data' => $ordonnance]);
     }
 
-    public function genererPdf(int $id): JsonResponse
+    public function genererPdf(int $id): Response
     {
         $ordonnance = Ordonnance::with([
             'lignes',
             'prescripteur.gerant.user:idUser,nom,prenom',
+            'prescripteur.gerant.service:idService,nomService',
+            'prescripteur.gerant.service.structureSanitaire:idSanitaire,nomSanitaire,region',
             'dossierPatient.patient.user:idUser,nom,prenom,sexe,telephone',
+            'consultation',
         ])->findOrFail($id);
 
-        return response()->json([
-            'message' => 'Fonctionnalité PDF à implémenter avec barryvdh/laravel-dompdf',
-            'data' => $ordonnance,
-        ]);
+        $patient = $ordonnance->dossierPatient?->patient?->user;
+        $prescripteur = $ordonnance->prescripteur?->gerant?->user;
+        $lignes = $ordonnance->lignes;
+        $structure = $ordonnance->prescripteur?->gerant?->service?->structureSanitaire;
+        $service = $ordonnance->prescripteur?->gerant?->service;
+
+        $pdf = Pdf::loadView('pdf.ordonnance', compact('ordonnance', 'patient', 'prescripteur', 'lignes', 'structure', 'service'));
+
+        return $pdf->download("ordonnance-{$ordonnance->numeroOrdonnance}.pdf");
     }
 }

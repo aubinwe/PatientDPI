@@ -18,6 +18,7 @@ class Prescripteur extends Model
     protected $fillable = [
         'idGerant',
         'specialite',
+        'disponibilite',
     ];
 
     public function gerant(): BelongsTo

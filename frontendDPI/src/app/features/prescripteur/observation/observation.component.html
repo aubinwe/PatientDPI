@@ -47,15 +47,21 @@
         <label class="form-label">Dossier patient</label>
         <div class="search-container">
           <input class="form-input" [formControl]="dossierSearchControl"
-                 placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
+                 placeholder="Rechercher un dossier (nom, n\u00b0 dossier)..." autocomplete="off" />
+          <div *ngIf="dossierSearching" class="search-loading">Recherche...</div>
           <div *ngIf="dossierSearchControl.value && dossierSearchControl.value.length >= 2" class="search-results">
-            <div *ngIf="dossierSearching" class="search-loading">Recherche...</div>
-            <div *ngIf="!dossierSearching && dossierSearchResults.length === 0" class="search-empty">Aucun dossier trouvé</div>
-            <div *ngFor="let d of dossierSearchResults" class="search-item" (click)="selectDossier(d)">
+            <div *ngIf="!dossierSearching && dossierSearchResults.length === 0" class="search-empty">Aucun dossier trouv\u00e9</div>
+            <div *ngFor="let d of dossierSearchResults" class="search-item"
+                 (mousedown)="$event.preventDefault()" (click)="selectDossier(d)">
               #{{ d.numeroDossier }} - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
             </div>
           </div>
         </div>
+        @if (selectedDossierLabel) {
+          <div class="text-green" style="margin-top:4px;font-size:13px;">
+            <i class="fas fa-check-circle"></i> S\u00e9lectionn\u00e9 : {{ selectedDossierLabel }}
+          </div>
+        }
       </div>
       <div class="form-group" *ngIf="formMode === 'create'">
         <label class="form-label">Motif</label>

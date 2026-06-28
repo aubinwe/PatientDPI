@@ -30,10 +30,15 @@ class ReferenceService
             throw new \RuntimeException('La contre-reference nécessite une référence acceptée.');
         }
 
+        $prescripteur = auth()->user()->prescripteur;
+        $structureDepart = $prescripteur?->gerant?->service?->structureSanitaire?->nomSanitaire ?? 'Inconnue';
+
         $data['idConsultation'] = $reference->idConsultation;
         $data['idDossier'] = $reference->idDossier;
+        $data['idPrescripteur'] = $prescripteur->idPrescripteur ?? $reference->idPrescripteur;
         $data['type'] = 'contre_reference';
         $data['statut'] = 'en_attente';
+        $data['structureDepart'] = $structureDepart;
         $data['numeroReference'] = $this->genererNumeroContreReference();
 
         return Reference::query()->create($data);

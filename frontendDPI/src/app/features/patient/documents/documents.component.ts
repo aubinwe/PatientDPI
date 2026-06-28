@@ -215,7 +215,21 @@ export class DocumentsComponent implements OnInit {
   }
 
   protected download(d: DocumentItem): void {
-    window.open(`/api/patient/documents/${d.idDocument}/download`, '_blank');
+    this.api.downloadBlob(`patient/documents/${d.idDocument}/download`).subscribe({
+      next: (blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = d.nomFichier || `document-${d.idDocument}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+      },
+      error: () => {
+        this.alert('danger', 'Erreur lors du téléchargement.');
+      }
+    });
   }
 
   private alert(type: 'success' | 'danger', msg: string): void {

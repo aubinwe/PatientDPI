@@ -44,7 +44,7 @@ class PatientController extends Controller
 
         return response()->json([
             'data' => [
-                'consultationsEffectuees' => Consultation::whereHas('acteMedical', fn ($q) => $q->where('idDossier', $idDossier))->count(),
+                'consultationsEffectuees' => Consultation::where('idDossier', $idDossier)->count(),
                 'hospitalisations' => Hospitalisation::whereHas('acteMedical', fn ($q) => $q->where('idDossier', $idDossier))->count(),
                 'misesEnObservation' => MiseEnObservation::whereHas('acteMedical', fn ($q) => $q->where('idDossier', $idDossier))->count(),
                 'referencesRecues' => Reference::where('idDossier', $idDossier)->count(),
@@ -167,6 +167,21 @@ class PatientController extends Controller
         $documents = $dossier->documentsMedicaux()->orderBy('created_at', 'desc')->get();
 
         return response()->json(['data' => $documents]);
+    }
+
+    public function mesOrdonnances(): JsonResponse
+    {
+        $dossier = $this->getDossierPatient();
+        if ($dossier === null) {
+            return response()->json(['data' => []]);
+        }
+
+        $ordonnances = $dossier->ordonnances()
+            ->with('lignes', 'prescripteur.gerant.user:idUser,nom,prenom')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        return response()->json(['data' => $ordonnances]);
     }
 
     public function telechargerDocument(int $id): JsonResponse

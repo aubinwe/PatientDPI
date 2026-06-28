@@ -31,6 +31,7 @@ interface PrescripteurResult {
   specialite: string;
   nom: string;
   prenom: string;
+  disponibilite: string;
 }
 
 interface StructureResult {
@@ -116,7 +117,6 @@ export class PatientsAffectesComponent implements OnInit {
   protected observationForm: FormGroup = this.fb.group({
     motif: ['', [Validators.required, Validators.minLength(10)]],
     dureeObservation: [24, [Validators.required, Validators.min(1), Validators.max(72)]],
-    signesVitaux: [''],
   });
 
   protected referenceForm: FormGroup = this.fb.group({
@@ -259,7 +259,7 @@ export class PatientsAffectesComponent implements OnInit {
     if (action === 'hospitalisation') {
       this.hospitalisationForm.reset({ motif: '', chambre: '', lit: '', modeEntree: 'programmee' });
     } else if (action === 'observation') {
-      this.observationForm.reset({ motif: '', dureeObservation: 24, signesVitaux: '' });
+      this.observationForm.reset({ motif: '', dureeObservation: 24 });
     } else if (action === 'reference') {
       this.referenceForm.reset({ niveauUrgence: '', descriptionRef: '', structureDepart: '', structureDestination: '' });
     }
@@ -294,7 +294,6 @@ export class PatientsAffectesComponent implements OnInit {
         idDossier: this.quickActionPatient.idDossier,
         motif: this.observationForm.value.motif,
         dureeObservation: this.observationForm.value.dureeObservation,
-        signesVitaux: this.observationForm.value.signesVitaux || null,
       }).subscribe({
         next: () => {
           this.notification.success('Succès', 'Mise en observation créée.');

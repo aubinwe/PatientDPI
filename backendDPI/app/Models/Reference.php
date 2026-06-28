@@ -19,6 +19,8 @@ class Reference extends Model
         'idDossier',
         'idPrescripteur',
         'idGerantDecision',
+        'idServiceDestination',
+        'idPrescripteurDestination',
         'type',
         'niveauUrgence',
         'descriptionRef',
@@ -52,5 +54,15 @@ class Reference extends Model
     public function gerantDecision(): BelongsTo
     {
         return $this->belongsTo(Gerant::class, 'idGerantDecision', 'idGerant');
+    }
+
+    public function serviceDestination(): BelongsTo
+    {
+        return $this->belongsTo(Service::class, 'idServiceDestination', 'idService');
+    }
+
+    public function prescripteurDestination(): BelongsTo
+    {
+        return $this->belongsTo(Prescripteur::class, 'idPrescripteurDestination', 'idPrescripteur');
     }
 }

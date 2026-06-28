@@ -81,7 +81,7 @@
           <label class="form-label" for="idPrescripteur">Prescripteur</label>
           <select class="form-select" id="idPrescripteur" formControlName="idPrescripteur">
             <option [ngValue]="null">Sélectionner un prescripteur</option>
-            <option *ngFor="let p of prescripteurs" [ngValue]="p.idPrescripteur">{{ p.prenom }} {{ p.nom }} — {{ p.specialite }}</option>
+            <option *ngFor="let p of prescripteurs" [ngValue]="p.idPrescripteur" [disabled]="p.disponibilite === 'absent'">{{ p.disponibilite === 'disponible' ? '🟢' : p.disponibilite === 'occupe' ? '🟡' : '🔴' }} {{ p.prenom }} {{ p.nom }} — {{ p.specialite }}</option>
           </select>
           <div *ngIf="form.value.idService && prescripteurs.length === 0" class="form-hint">Aucun prescripteur dans ce service</div>
         </div>
@@ -97,7 +97,7 @@
           <label class="form-label">Prescripteur</label>
           <select class="form-select" formControlName="idPrescripteur">
             <option [ngValue]="null">Sélectionner un prescripteur</option>
-            <option *ngFor="let p of prescripteurs" [ngValue]="p.idPrescripteur">{{ p.prenom }} {{ p.nom }} — {{ p.specialite }}</option>
+            <option *ngFor="let p of prescripteurs" [ngValue]="p.idPrescripteur" [disabled]="p.disponibilite === 'absent'">{{ p.disponibilite === 'disponible' ? '🟢' : p.disponibilite === 'occupe' ? '🟡' : '🔴' }} {{ p.prenom }} {{ p.nom }} — {{ p.specialite }}</option>
           </select>
         </div>
       </div>

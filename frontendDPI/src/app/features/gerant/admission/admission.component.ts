@@ -35,6 +35,7 @@ interface PrescripteurResult {
   specialite: string;
   nom: string;
   prenom: string;
+  disponibilite: string;
 }
 
 const mapAdmission = (r: Record<string, unknown>): Admission => {

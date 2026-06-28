@@ -1,67 +1,135 @@
 <div class="page-header">
-  <h2 class="page-title">Références Reçues</h2>
+  <div>
+    <h2 class="page-title">Références Reçues</h2>
+    <p class="page-subtitle">Références transférées vers votre structure</p>
+  </div>
 </div>
 
-<div *ngIf="loading" class="loading-state">Chargement des références...</div>
-
+<div *ngIf="loading" class="loading-state"><i class="fas fa-spinner fa-spin"></i> Chargement...</div>
 <div *ngIf="error" class="error-state">Erreur lors du chargement des références.</div>
 
 <div *ngIf="!loading && !error">
-  <div class="data-table-wrapper">
-    <table class="data-table" *ngIf="references.length > 0">
+  <div *ngIf="references.length > 0" class="data-table-wrapper">
+    <table class="data-table">
       <thead>
         <tr>
+          <th>N° Référence</th>
           <th>Structure départ</th>
           <th>Patient</th>
           <th>Urgence</th>
-          <th>Statut</th>
-          <th>Actions</th>
+          <th>Description</th>
+          <th class="cell-actions">Actions</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let r of references">
+          <td><strong>{{ r.numeroReference }}</strong></td>
           <td>{{ r.structure_depart }}</td>
           <td>{{ r.patient_nom }} {{ r.patient_prenom }}</td>
           <td><span class="status-badge" [ngClass]="r.urgence">{{ r.urgence }}</span></td>
-          <td><span class="status-badge" [ngClass]="'status-' + r.statut">{{ r.statut }}</span></td>
-          <td>
+          <td>{{ r.description | slice:0:50 }}{{ r.description.length > 50 ? '...' : '' }}</td>
+          <td class="cell-actions">
             <div class="action-btns">
-              <button class="action-btn action-btn-default" (click)="openTraiterForm(r)">Traiter</button>
+              <button class="action-btn action-btn-view" (click)="openDetail(r)">
+                <i class="fas fa-eye"></i> Détails
+              </button>
+              <button class="action-btn action-btn-send" (click)="openTransferForm(r)">
+                <i class="fas fa-share-alt"></i> Envoyer
+              </button>
             </div>
           </td>
         </tr>
       </tbody>
     </table>
-    <p *ngIf="references.length === 0" class="empty-text">Aucune référence en attente.</p>
+  </div>
+  <div *ngIf="references.length === 0" class="card">
+    <div class="empty-state">
+      <i class="fas fa-inbox"></i>
+      <p>Aucune référence en attente pour votre structure.</p>
+    </div>
   </div>
 </div>
 
-<div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
-  <div class="modal-content" (click)="$event.stopPropagation()">
-    <h3>Traiter la référence</h3>
-    <p class="reference-info" *ngIf="selectedReference">
-      Patient : {{ selectedReference.patient_nom }} {{ selectedReference.patient_prenom }}
-    </p>
-    <form [formGroup]="form" (ngSubmit)="onSubmit()">
-      <div class="form-group">
-        <label class="form-label">Décision</label>
-        <div class="radio-group">
-          <label>
-            <input type="radio" formControlName="statut" value="acceptee" /> Accepter
-          </label>
-          <label>
-            <input type="radio" formControlName="statut" value="refusee" /> Refuser
-          </label>
+<!-- Detail Modal -->
+<div class="modal-overlay" *ngIf="showDetail && detailItem" (click)="closeDetail()">
+  <div class="modal-content" (click)="$event.stopPropagation()" style="max-width: 550px;">
+    <div class="modal-header">
+      <h3>Référence {{ detailItem.numeroReference }}</h3>
+      <button class="modal-close" (click)="closeDetail()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-grid">
+        <div class="detail-row">
+          <strong>Structure départ :</strong>
+          <span>{{ detailItem.structure_depart }}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Patient :</strong>
+          <span>{{ detailItem.patient_nom }} {{ detailItem.patient_prenom }}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Urgence :</strong>
+          <span class="status-badge" [ngClass]="detailItem.urgence">{{ detailItem.urgence }}</span>
+        </div>
+        <div class="detail-row">
+          <strong>Statut :</strong>
+          <span class="status-badge" [ngClass]="'status-' + detailItem.statut">{{ detailItem.statut }}</span>
+        </div>
+        <div class="detail-row" style="grid-column: 1 / -1;">
+          <strong>Description :</strong>
+          <p style="margin-top:4px;">{{ detailItem.description || 'Aucune description' }}</p>
         </div>
       </div>
-      <div class="form-group" *ngIf="form.value.statut === 'refusee'">
-        <label class="form-label" for="motifRefus">Motif du refus</label>
-        <textarea class="form-textarea" id="motifRefus" formControlName="motifRefus" placeholder="Motif du refus..."></textarea>
-      </div>
-      <div class="form-actions">
-        <button type="button" class="btn btn-outline" (click)="closeForm()">Annuler</button>
-        <button type="submit" class="btn btn-primary" [disabled]="submitting">Valider</button>
-      </div>
-    </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeDetail()">Fermer</button>
+      <button class="btn btn-primary" (click)="closeDetail(); openTransferForm(detailItem)">
+        <i class="fas fa-share-alt"></i> Envoyer au service
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Transfer Form Modal -->
+<div class="modal-overlay" *ngIf="showTransferForm && transferReference" (click)="closeTransferForm()">
+  <div class="modal-content" (click)="$event.stopPropagation()" style="max-width: 500px;">
+    <div class="modal-header">
+      <h3>Transférer la référence</h3>
+      <button class="modal-close" (click)="closeTransferForm()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="transfer-info">
+        <strong>{{ transferReference.numeroReference }}</strong> — Patient :
+        {{ transferReference.patient_nom }} {{ transferReference.patient_prenom }}
+      </p>
+
+      <form [formGroup]="form" (ngSubmit)="onTransfer()">
+        <div class="form-group">
+          <label class="form-label">Service de destination <span class="required">*</span></label>
+          <select class="form-select" formControlName="idService" (change)="onServiceChange()">
+            <option [ngValue]="null">— Sélectionner un service —</option>
+            <option *ngFor="let s of services" [ngValue]="s.idService">{{ s.nomService }}</option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="form.value.idService">
+          <label class="form-label">Médecin prescripteur <span class="required">*</span></label>
+          <select class="form-select" formControlName="idPrescripteur">
+            <option [ngValue]="null">— Sélectionner un médecin —</option>
+            <option *ngFor="let p of prescripteurs" [ngValue]="p.idPrescripteur">
+              Dr. {{ p.prenom }} {{ p.nom }} — {{ p.specialite }}
+              ({{ p.disponibilite === 'disponible' ? '🟢 Disponible' : p.disponibilite === 'occupe' ? '🟡 Occupé' : '🔴 Absent' }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" (click)="closeTransferForm()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || submitting">
+            <i class="fas fa-paper-plane"></i> {{ submitting ? 'Envoi...' : 'Transférer' }}
+          </button>
+        </div>
+      </form>
+    </div>
   </div>
 </div>

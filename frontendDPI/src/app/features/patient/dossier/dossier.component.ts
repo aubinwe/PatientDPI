@@ -32,7 +32,16 @@ interface DossierData {
   numeroDossier: string;
   dateCreation: string;
   statut: string;
-  patient: PatientInfo;
+  patient: {
+    nom: string;
+    prenom: string;
+    sexe: string;
+    telephone: string;
+    email: string;
+    dateNaissance: string;
+    lieuNaissance: string;
+    groupeSanguin: string;
+  };
   antecedents: Antecedent[];
   consultations: Consultation[];
 }
@@ -52,10 +61,11 @@ export class DossierComponent implements OnInit {
   protected dossier: DossierData | null = null;
 
   ngOnInit(): void {
-    this.apiService.get<{ data: { idDossier: number; numeroDossier: string; dateCreation: string; statut: string; patient: { user: PatientInfo }; antecedents: Antecedent[]; consultations: Consultation[] } }>('patient/dossier').subscribe({
+    this.apiService.get<{ data: { idDossier: number; numeroDossier: string; dateCreation: string; statut: string; patient: { user: PatientInfo; dateNaissance: string; lieuNaissance: string; groupeSanguin: string }; antecedents: Antecedent[]; consultations: Consultation[] } }>('patient/dossier').subscribe({
       next: (res) => {
         const d = res.data;
         const patientUser = d?.patient?.user;
+        const patientData = d?.patient;
         this.dossier = {
           idDossier: d?.idDossier ?? 0,
           numeroDossier: d?.numeroDossier ?? '',
@@ -67,9 +77,9 @@ export class DossierComponent implements OnInit {
             sexe: patientUser?.sexe ?? '',
             telephone: patientUser?.telephone ?? '',
             email: patientUser?.email ?? '',
-            dateNaissance: patientUser?.dateNaissance ?? '',
-            lieuNaissance: patientUser?.lieuNaissance ?? '',
-            groupeSanguin: patientUser?.groupeSanguin ?? '',
+            dateNaissance: patientData?.dateNaissance ?? '',
+            lieuNaissance: patientData?.lieuNaissance ?? '',
+            groupeSanguin: patientData?.groupeSanguin ?? '',
           },
           antecedents: d?.antecedents ?? [],
           consultations: d?.consultations ?? [],

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpParams } from '@angular/common/http';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 interface ReferenceRecue {
   id: number;
@@ -11,6 +12,21 @@ interface ReferenceRecue {
   patient_prenom: string;
   urgence: string;
   statut: string;
+  numeroReference: string;
+  description: string;
+}
+
+interface ServiceOption {
+  idService: number;
+  nomService: string;
+}
+
+interface PrescripteurOption {
+  idPrescripteur: number;
+  nom: string;
+  prenom: string;
+  specialite: string;
+  disponibilite: string;
 }
 
 const mapReferenceRecue = (r: Record<string, unknown>): ReferenceRecue => {
@@ -18,12 +34,14 @@ const mapReferenceRecue = (r: Record<string, unknown>): ReferenceRecue => {
   const patient = dossier?.['patient'] as Record<string, unknown> | undefined;
   const user = patient?.['user'] as Record<string, unknown> | undefined;
   return {
-    id: r['idReference'] as number ?? r['id_reference'] as number,
-    structure_depart: r['structureDepart'] as string ?? r['structure_depart'] as string ?? '',
+    id: Number(r['idReference'] ?? r['id_reference'] ?? 0),
+    structure_depart: String(r['structureDepart'] ?? r['structure_depart'] ?? ''),
     patient_nom: String(user?.['nom'] ?? ''),
     patient_prenom: String(user?.['prenom'] ?? ''),
-    urgence: r['niveauUrgence'] as string ?? r['niveau_urgence'] as string ?? '',
-    statut: r['statut'] as string ?? '',
+    urgence: String(r['niveauUrgence'] ?? r['niveau_urgence'] ?? ''),
+    statut: String(r['statut'] ?? ''),
+    numeroReference: String(r['numeroReference'] ?? ''),
+    description: String(r['descriptionRef'] ?? ''),
   };
 };
 
@@ -37,27 +55,33 @@ const mapReferenceRecue = (r: Record<string, unknown>): ReferenceRecue => {
 export class ReferencesRecuesComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly fb = inject(FormBuilder);
+  private readonly notification = inject(NotificationService);
 
   protected loading = true;
   protected error = false;
   protected references: ReferenceRecue[] = [];
-  protected showForm = false;
-  protected selectedReference: ReferenceRecue | null = null;
-  protected form: FormGroup = this.fb.group({
-    statut: ['acceptee', Validators.required],
-    motifRefus: ['']
-  });
+  protected showDetail = false;
+  protected detailItem: ReferenceRecue | null = null;
+  protected showTransferForm = false;
+  protected transferReference: ReferenceRecue | null = null;
+  protected services: ServiceOption[] = [];
+  protected prescripteurs: PrescripteurOption[] = [];
   protected submitting = false;
+
+  protected form: FormGroup = this.fb.group({
+    idService: [null as number | null, Validators.required],
+    idPrescripteur: [null as number | null, Validators.required],
+  });
 
   ngOnInit(): void {
     this.loadReferences();
+    this.loadServices();
   }
 
   private loadReferences(): void {
     this.loading = true;
     this.error = false;
-    const params = new HttpParams().set('statut', 'en_attente');
-    this.apiService.getList<ReferenceRecue>('gerant/references', params, mapReferenceRecue).subscribe({
+    this.apiService.getList<ReferenceRecue>('gerant/references/recues', undefined, mapReferenceRecue).subscribe({
       next: (data) => {
         this.references = data;
         this.loading = false;
@@ -69,41 +93,69 @@ export class ReferencesRecuesComponent implements OnInit {
     });
   }
 
-  openTraiterForm(r: ReferenceRecue): void {
-    this.selectedReference = r;
-    this.form.reset({ statut: 'acceptee', motifRefus: '' });
-    this.showForm = true;
+  private loadServices(): void {
+    this.apiService.get<{ data: ServiceOption[] }>('gerant/services-liste').subscribe({
+      next: (res) => { this.services = res.data ?? []; },
+    });
   }
 
-  closeForm(): void {
-    this.showForm = false;
+  onServiceChange(): void {
+    const idService = this.form.value.idService;
+    this.form.patchValue({ idPrescripteur: null });
+    this.prescripteurs = [];
+    if (!idService) return;
+    this.apiService.get<{ data: PrescripteurOption[] }>(`gerant/prescripteurs-disponibles/${idService}`).subscribe({
+      next: (res) => { this.prescripteurs = res.data ?? []; },
+    });
+  }
+
+  openDetail(r: ReferenceRecue): void {
+    this.detailItem = r;
+    this.showDetail = true;
+  }
+
+  closeDetail(): void {
+    this.showDetail = false;
+    this.detailItem = null;
+  }
+
+  openTransferForm(r: ReferenceRecue): void {
+    this.transferReference = r;
+    this.form.reset({ idService: null, idPrescripteur: null });
+    this.prescripteurs = [];
+    this.showTransferForm = true;
+  }
+
+  closeTransferForm(): void {
+    this.showTransferForm = false;
+    this.transferReference = null;
     this.submitting = false;
-    this.selectedReference = null;
   }
 
-  onSubmit(): void {
-    if (this.form.invalid) return;
+  onTransfer(): void {
+    if (this.form.invalid || !this.transferReference) return;
     this.submitting = true;
-    const refId = this.selectedReference!.id;
-    const statut = this.form.value.statut;
 
-    const url = statut === 'refusee'
-      ? `gerant/references/${refId}/refuser`
-      : `gerant/references/${refId}/accepter`;
-
-    const body: Record<string, unknown> = {};
-    if (statut === 'refusee' && this.form.value.motifRefus) {
-      body['motifRefus'] = this.form.value.motifRefus;
-    }
-
-    this.apiService.post(url, body).subscribe({
+    this.apiService.post(`gerant/references/${this.transferReference.id}/transferer`, {
+      idServiceDestination: this.form.value.idService,
+      idPrescripteurDestination: this.form.value.idPrescripteur,
+    }).subscribe({
       next: () => {
-        this.closeForm();
+        this.notification.success('Succès', 'Référence transférée au service et au médecin sélectionnés.');
+        this.closeTransferForm();
         this.loadReferences();
       },
-      error: () => {
+      error: (err) => {
+        this.notification.error('Erreur', err.error?.message || 'Erreur lors du transfert.');
         this.submitting = false;
       }
     });
+  }
+
+  openRefuser(r: ReferenceRecue): void {
+    this.transferReference = r;
+    this.form.reset({ idService: null, idPrescripteur: null });
+    this.showTransferForm = false;
+    this.showDetail = false;
   }
 }

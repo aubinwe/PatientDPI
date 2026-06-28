@@ -19,6 +19,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
+      // Skip error handling for blob downloads (PDF, files)
+      if (req.responseType === 'blob') {
+        return throwError(() => error);
+      }
+
       // Timeout error from timeout interceptor
       if (error && (error as any).name === 'TimeoutError') {
         notification.show('Délai dépassé', 'Le serveur met trop de temps à répondre', 'warning');

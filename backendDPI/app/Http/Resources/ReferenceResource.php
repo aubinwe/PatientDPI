@@ -15,6 +15,8 @@ class ReferenceResource extends JsonResource
             'idDossier' => $this->idDossier,
             'idPrescripteur' => $this->idPrescripteur,
             'idGerantDecision' => $this->idGerantDecision,
+            'idServiceDestination' => $this->idServiceDestination,
+            'idPrescripteurDestination' => $this->idPrescripteurDestination,
             'numeroReference' => $this->numeroReference,
             'type' => $this->type,
             'niveauUrgence' => $this->niveauUrgence,

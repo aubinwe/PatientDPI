@@ -35,8 +35,23 @@
       </div>
     </div>
     <div class="welcome-actions">
-      <button class="banner-btn active">Mes statistiques</button>
-      <a routerLink="/prescripteur/consultations" class="banner-btn">Consultations</a>
+      <div class="disponibilite-toggle">
+        <label class="form-label" style="margin-bottom:4px;font-size:12px;">Mon statut</label>
+        <div class="toggle-group">
+          <button class="toggle-btn" [class.active]="currentDisponibilite === 'disponible'"
+                  (click)="updateDisponibilite('disponible')" [disabled]="updatingDispo">
+            <i class="fas fa-circle" style="color:#16a34a;font-size:8px;"></i> Disponible
+          </button>
+          <button class="toggle-btn" [class.active]="currentDisponibilite === 'occupe'"
+                  (click)="updateDisponibilite('occupe')" [disabled]="updatingDispo">
+            <i class="fas fa-circle" style="color:#ca8a04;font-size:8px;"></i> Occupé
+          </button>
+          <button class="toggle-btn" [class.active]="currentDisponibilite === 'absent'"
+                  (click)="updateDisponibilite('absent')" [disabled]="updatingDispo">
+            <i class="fas fa-circle" style="color:#dc2626;font-size:8px;"></i> Absent
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 

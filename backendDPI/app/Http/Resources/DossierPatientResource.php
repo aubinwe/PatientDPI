@@ -19,6 +19,7 @@ class DossierPatientResource extends JsonResource
             'antecedents' => AntecedentResource::collection($this->whenLoaded('antecedents')),
             'consultations' => ConsultationResource::collection($this->whenLoaded('consultations')),
             'actesMedicaux' => ActeMedicalResource::collection($this->whenLoaded('actesMedical')),
+            'ordonnances' => OrdonnanceResource::collection($this->whenLoaded('ordonnances')),
             'references' => ReferenceResource::collection($this->whenLoaded('references')),
             'createdAt' => $this->created_at,
             'updatedAt' => $this->updated_at,

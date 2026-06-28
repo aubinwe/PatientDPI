@@ -231,8 +231,30 @@ class GerantController extends Controller
                 'specialite' => $p->specialite,
                 'nom' => $p->gerant?->user?->nom,
                 'prenom' => $p->gerant?->user?->prenom,
+                'disponibilite' => $p->disponibilite ?? 'disponible',
             ]),
         ]);
+    }
+
+    public function monServicePrescripteurs(): JsonResponse
+    {
+        $idService = auth()->user()->gerant->idService;
+
+        $prescripteurs = Prescripteur::whereHas('gerant', fn ($q) => $q->where('idService', $idService))
+            ->with('gerant.user:idUser,nom,prenom,email,telephone')
+            ->get();
+
+        $data = $prescripteurs->map(fn (Prescripteur $p) => [
+            'idPrescripteur' => $p->idPrescripteur,
+            'specialite' => $p->specialite,
+            'disponibilite' => $p->disponibilite ?? 'disponible',
+            'nom' => $p->gerant?->user?->nom,
+            'prenom' => $p->gerant?->user?->prenom,
+            'email' => $p->gerant?->user?->email,
+            'telephone' => $p->gerant?->user?->telephone,
+        ]);
+
+        return response()->json(['data' => $data]);
     }
 
     public function listStructures(): JsonResponse

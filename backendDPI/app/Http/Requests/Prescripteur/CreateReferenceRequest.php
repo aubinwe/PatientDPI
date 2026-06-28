@@ -21,7 +21,8 @@ class CreateReferenceRequest extends FormRequest
             'type' => ['required', 'in:reference,contre_reference'],
             'niveauUrgence' => ['required', 'in:urgent,semi_urgent,non_urgent'],
             'descriptionRef' => ['required', 'string'],
-            'structureDestination' => ['required', 'string'],
+            'structureDepart' => ['required', 'string', 'max:255'],
+            'structureDestination' => ['required', 'string', 'max:255'],
         ];
     }
 }

@@ -9,9 +9,11 @@ import { AuthService } from '../services/auth.service';
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
 
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-  };
+  const headers: Record<string, string> = {};
+
+  if (!req.headers.has('Accept')) {
+    headers['Accept'] = 'application/json';
+  }
 
   if (['POST', 'PUT', 'PATCH'].includes(req.method) && req.body) {
     headers['Content-Type'] = 'application/json';

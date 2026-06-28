@@ -10,6 +10,7 @@ use App\Models\Hospitalisation;
 use App\Models\MiseEnObservation;
 use App\Models\Reference;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -34,6 +35,21 @@ class DashboardController extends Controller
                 'consultationsTerminees' => Consultation::where('idPrescripteur', $idPrescripteur)
                     ->whereNotNull('diagnostic')->count(),
             ],
+        ]);
+    }
+
+    public function updateDisponibilite(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'disponibilite' => ['required', 'string', 'in:disponible,occupe,absent'],
+        ]);
+
+        $prescripteur = auth()->user()->prescripteur;
+        $prescripteur->update(['disponibilite' => $validated['disponibilite']]);
+
+        return response()->json([
+            'data' => ['disponibilite' => $prescripteur->disponibilite],
+            'message' => 'Disponibilité mise à jour.',
         ]);
     }
 }

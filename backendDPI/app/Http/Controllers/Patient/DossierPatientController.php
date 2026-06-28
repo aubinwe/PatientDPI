@@ -30,7 +30,7 @@ class DossierPatientController extends Controller
         }
 
         $dossier = DossierPatient::with([
-            'patient.user:idUser,nom,prenom,sexe,telephone,email,dateNaissance',
+            'patient.user:idUser,nom,prenom,sexe,telephone,email',
             'antecedents',
             'consultations',
             'actesMedical',
