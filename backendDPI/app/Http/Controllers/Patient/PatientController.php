@@ -108,6 +108,12 @@ class PatientController extends Controller
             ->pluck('hospitalisation')
             ->filter();
 
+        $hospitalisations->each(function ($h): void {
+            if ($h && ! $h->relationLoaded('acteMedical')) {
+                $h->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom');
+            }
+        });
+
         return response()->json([
             'data' => HospitalisationResource::collection($hospitalisations->values()),
         ]);
@@ -126,6 +132,12 @@ class PatientController extends Controller
             ->pluck('miseEnObservation')
             ->filter();
 
+        $observations->each(function ($o): void {
+            if ($o && ! $o->relationLoaded('acteMedical')) {
+                $o->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom');
+            }
+        });
+
         return response()->json([
             'data' => MiseEnObservationResource::collection($observations->values()),
         ]);
@@ -139,7 +151,9 @@ class PatientController extends Controller
         }
 
         return response()->json([
-            'data' => ReferenceResource::collection($dossier->references),
+            'data' => ReferenceResource::collection(
+                $dossier->references()->with('dossierPatient.patient.user:idUser,nom,prenom')->get()
+            ),
         ]);
     }
 

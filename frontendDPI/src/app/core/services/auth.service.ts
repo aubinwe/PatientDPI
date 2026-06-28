@@ -33,6 +33,8 @@ export class AuthService {
     password_confirmation: string;
     lieuNaissance?: string;
     dateNaissance?: string;
+    specialite?: string;
+    idService?: number;
   }): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, data).pipe(
       tap((response) => {

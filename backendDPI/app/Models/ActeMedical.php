@@ -22,6 +22,7 @@ class ActeMedical extends Model
         'dateFin',
         'motif',
         'type_acte',
+        'statut',
     ];
 
     protected $casts = [

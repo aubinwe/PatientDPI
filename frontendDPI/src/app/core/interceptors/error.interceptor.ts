@@ -31,12 +31,16 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
+      const isAuthEndpoint = req.url.includes('auth/login')
+        || req.url.includes('auth/register')
+        || req.url.includes('auth/forgot-password')
+        || req.url.includes('auth/reset-password');
+
       switch (error.status) {
         case 401:
-          // Fix: was 'token', must be 'access_token' to match AuthService
           localStorage.removeItem('access_token');
           localStorage.removeItem('user');
-          if (!req.url.includes('auth/logout')) {
+          if (!isAuthEndpoint) {
             router.navigate(['/auth/login']);
             notification.show('Session expirée', 'Veuillez vous reconnecter', 'warning');
           }

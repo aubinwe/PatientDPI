@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { debounceTime, distinctUntilChanged, switchMap, of, finalize } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
@@ -10,27 +11,47 @@ interface Reference {
   patient_nom: string;
   patient_prenom: string;
   structure_destination: string;
+  structure_depart?: string;
   urgence: string;
   statut: string;
   type?: string;
+  description?: string;
+  numeroReference?: string;
+  numeroDossier?: string;
 }
 
 interface ConsultationOption {
   idConsultation: number;
+  idDossier: number;
   dateConsultation: string;
   patient_nom: string;
   patient_prenom: string;
 }
 
-const mapReference = (r: Record<string, unknown>): Reference => ({
-  id: r['idReference'] as number,
-  date: r['created_at'] as string ?? '',
-  patient_nom: '',
-  patient_prenom: '',
-  structure_destination: r['structureDestination'] as string ?? '',
-  urgence: r['niveauUrgence'] as string ?? '',
-  statut: r['statut'] as string ?? '',
-});
+interface DossierResult {
+  idDossier: number;
+  numeroDossier: string;
+  patient: { idPatient: number; user: { nom: string; prenom: string; telephone: string } };
+}
+
+const mapReference = (r: Record<string, unknown>): Reference => {
+  const dossier = r['dossierPatient'] as Record<string, unknown> | undefined;
+  const patient = dossier?.['patient'] as Record<string, unknown> | undefined;
+  const user = patient?.['user'] as Record<string, unknown> | undefined;
+  return {
+    id: r['idReference'] as number,
+    date: r['created_at'] as string ?? '',
+    patient_nom: String(user?.['nom'] ?? ''),
+    patient_prenom: String(user?.['prenom'] ?? ''),
+    structure_destination: r['structureDestination'] as string ?? '',
+    structure_depart: r['structureDepart'] as string ?? '',
+    urgence: r['niveauUrgence'] as string ?? '',
+    statut: r['statut'] as string ?? '',
+    description: r['descriptionRef'] as string ?? '',
+    numeroReference: r['numeroReference'] as string ?? '',
+    numeroDossier: dossier?.['numeroDossier'] as string ?? '',
+  };
+};
 
 const mapConsultationOption = (r: Record<string, unknown>): ConsultationOption => {
   const dossier = r['dossierPatient'] as Record<string, unknown> | undefined;
@@ -38,6 +59,7 @@ const mapConsultationOption = (r: Record<string, unknown>): ConsultationOption =
   const user = patient?.['user'] as Record<string, unknown> | undefined;
   return {
     idConsultation: (r['idConsultation'] as number),
+    idDossier: (dossier?.['idDossier'] as number) ?? 0,
     dateConsultation: String(r['dateConsultation'] ?? ''),
     patient_nom: String(user?.['nom'] ?? ''),
     patient_prenom: String(user?.['prenom'] ?? ''),
@@ -61,11 +83,17 @@ export class ReferenceComponent implements OnInit {
   protected references: Reference[] = [];
   protected consultations: any[] = [];
   protected showForm = false;
+  protected showDetail = false;
   protected formMode: 'create' | 'edit' = 'create';
   protected selectedItem: Reference | null = null;
+  protected detailItem: Reference | null = null;
   protected submitting = false;
 
   protected structures: any[] = [];
+  protected dossierSearchResults: DossierResult[] = [];
+  protected dossierSearching = false;
+  protected selectedDossierLabel = '';
+  protected dossierSearchControl = this.fb.control('');
 
   protected form = this.fb.group({
     idDossier: [null as number | null, Validators.required],
@@ -81,6 +109,39 @@ export class ReferenceComponent implements OnInit {
     this.loadReferences();
     this.loadConsultations();
     this.loadStructures();
+
+    this.dossierSearchControl.valueChanges.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(q => {
+        if (!q || q.length < 2) {
+          this.dossierSearchResults = [];
+          return of({ data: [] as DossierResult[] });
+        }
+        this.dossierSearching = true;
+        return this.apiService.get<{ data: DossierResult[] }>(`gerant/dossiers/search?q=${q}`).pipe(
+          finalize(() => { this.dossierSearching = false; })
+        );
+      })
+    ).subscribe({
+      next: (res) => { this.dossierSearchResults = res.data ?? []; },
+      error: () => { this.dossierSearchResults = []; }
+    });
+  }
+
+  selectDossier(d: DossierResult): void {
+    this.form.patchValue({ idDossier: d.idDossier });
+    this.selectedDossierLabel = `#${d.numeroDossier} - ${d.patient.user.nom} ${d.patient.user.prenom}`;
+    this.dossierSearchControl.setValue('', { emitEvent: false });
+    this.dossierSearchResults = [];
+  }
+
+  onConsultationChange(): void {
+    const selected = this.consultations.find(c => c.idConsultation === this.form.value.idConsultation);
+    if (selected?.idDossier) {
+      this.form.patchValue({ idDossier: selected.idDossier });
+      this.selectedDossierLabel = `#${selected.patient_nom} ${selected.patient_prenom}`;
+    }
   }
 
   private loadStructures(): void {
@@ -120,8 +181,18 @@ export class ReferenceComponent implements OnInit {
   protected openEditForm(r: Reference): void {
     this.formMode = 'edit';
     this.selectedItem = r;
-    this.form.patchValue({ niveauUrgence: r.urgence, descriptionRef: '', structureDestination: r.structure_destination, type: r.type || 'reference' });
+    this.form.patchValue({ niveauUrgence: r.urgence, descriptionRef: r.description || '', structureDestination: r.structure_destination, type: r.type || 'reference' });
     this.showForm = true;
+  }
+
+  protected openDetail(r: Reference): void {
+    this.detailItem = r;
+    this.showDetail = true;
+  }
+
+  protected closeDetail(): void {
+    this.showDetail = false;
+    this.detailItem = null;
   }
 
   protected closeForm(): void {

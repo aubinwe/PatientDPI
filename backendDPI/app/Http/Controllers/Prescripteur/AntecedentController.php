@@ -7,11 +7,16 @@ namespace App\Http\Controllers\Prescripteur;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AntecedentResource;
 use App\Models\Antecedent;
+use App\Services\AntecedentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AntecedentController extends Controller
 {
+    public function __construct(
+        private readonly AntecedentService $antecedentService,
+    ) {}
+
     public function index(int $idDossier): JsonResponse
     {
         $antecedents = Antecedent::where('idDossier', $idDossier)
@@ -32,11 +37,19 @@ class AntecedentController extends Controller
             'dateDeclaration' => ['nullable', 'date'],
         ]);
 
-        $antecedent = Antecedent::create([
-            ...$validated,
-            'idPrescripteur' => auth()->user()->prescripteur->idPrescripteur,
-            'dateDeclaration' => $validated['dateDeclaration'] ?? now(),
-        ]);
+        $antecedent = $this->antecedentService->creerSiAbsent(
+            idDossier: $validated['idDossier'],
+            typeAntecedent: $validated['typeAntecedent'],
+            description: $validated['description'],
+            idPrescripteur: auth()->user()->prescripteur->idPrescripteur,
+            dateDeclaration: $validated['dateDeclaration'] ?? null,
+        );
+
+        if ($antecedent === null) {
+            return response()->json([
+                'message' => 'Un antécédent similaire existe déjà pour ce patient.',
+            ], 409);
+        }
 
         return response()->json([
             'data' => new AntecedentResource($antecedent),

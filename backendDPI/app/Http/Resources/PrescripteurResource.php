@@ -9,11 +9,14 @@ class PrescripteurResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $gerantLoaded = $this->relationLoaded('gerant');
+        $userLoaded = $gerantLoaded && $this->gerant->relationLoaded('user');
+
         return [
             'idPrescripteur' => $this->idPrescripteur,
             'specialite' => $this->specialite,
             'numeroOrdre' => $this->numeroOrdre,
-            'user' => new UtilisateurResource($this->whenLoaded('gerant.user')),
+            'user' => $userLoaded ? new UtilisateurResource($this->gerant->user) : null,
             'gerant' => new GerantResource($this->whenLoaded('gerant')),
             'createdAt' => $this->created_at,
         ];

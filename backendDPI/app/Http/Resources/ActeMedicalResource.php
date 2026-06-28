@@ -18,6 +18,7 @@ class ActeMedicalResource extends JsonResource
             'dateDebut' => $this->dateDebut,
             'dateFin' => $this->dateFin,
             'statut' => $this->statut ?? 'en_cours',
+            'dossierPatient' => new DossierPatientResource($this->whenLoaded('dossierPatient')),
             'hospitalisation' => new HospitalisationResource($this->whenLoaded('hospitalisation')),
             'miseEnObservation' => new MiseEnObservationResource($this->whenLoaded('miseEnObservation')),
             'prescripteur' => new PrescripteurResource($this->whenLoaded('prescripteur')),

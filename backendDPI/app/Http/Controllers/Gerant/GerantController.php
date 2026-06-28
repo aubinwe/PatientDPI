@@ -26,19 +26,31 @@ class GerantController extends Controller
             return response()->json(['message' => 'Profil gérant introuvable.'], 404);
         }
 
-        $idService = auth()->user()->gerant->idService;
+        $user = auth()->user();
+        $prescripteur = $user->prescripteur;
+        $idService = $user->gerant?->idService;
+
+        if ($prescripteur !== null) {
+            $idPrescripteur = $prescripteur->idPrescripteur;
+            $patientsAffectes = Patient::whereHas('dossierPatient.actesMedical', fn ($q) => $q
+                ->whereIn('type_acte', ['affectation', 'hospitalisation', 'consultation'])
+                ->where('idPrescripteur', $idPrescripteur)
+            )->count();
+        } else {
+            $patientsAffectes = $idService !== null
+                ? Patient::whereHas('dossierPatient.actesMedical', fn ($q) => $q
+                    ->whereIn('type_acte', ['affectation', 'hospitalisation', 'consultation'])
+                    ->whereHas('prescripteur.gerant', fn ($g) => $g->where('idService', $idService))
+                )->count()
+                : 0;
+        }
 
         return response()->json([
             'data' => [
                 'patientsEnAttente' => Patient::whereDoesntHave('dossierPatient')->count(),
                 'admissionsDuJour' => Hospitalisation::whereDate('created_at', today())->count(),
                 'referencesRecues' => Reference::where('statut', 'en_attente')->count(),
-                'patientsAffectes' => $idService !== null
-                    ? Patient::whereHas('dossierPatient.actesMedical', fn ($q) => $q
-                        ->whereIn('type_acte', ['affectation', 'hospitalisation', 'consultation'])
-                        ->whereHas('prescripteur.gerant', fn ($g) => $g->where('idService', $idService))
-                    )->count()
-                    : 0,
+                'patientsAffectes' => $patientsAffectes,
                 'dossiersCrees' => DossierPatient::count(),
                 'referencesTraitees' => Reference::whereIn('statut', ['acceptee', 'traitee'])->count(),
             ],
@@ -47,18 +59,38 @@ class GerantController extends Controller
 
     public function patientsAffectes(): JsonResponse
     {
-        $idService = auth()->user()->gerant?->idService;
+        $user = auth()->user();
+        $prescripteur = $user->prescripteur;
 
-        if ($idService === null) {
-            return response()->json(['data' => [], 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 15, 'total' => 0], 'links' => []]);
+        if ($prescripteur !== null) {
+            $idPrescripteur = $prescripteur->idPrescripteur;
+
+            $patients = Patient::whereHas('dossierPatient.actesMedical', function ($query) use ($idPrescripteur): void {
+                $query->whereIn('type_acte', ['affectation', 'hospitalisation', 'consultation'])
+                    ->where('idPrescripteur', $idPrescripteur);
+            })->with([
+                'user:idUser,nom,prenom,sexe,telephone,email',
+                'dossierPatient.actesMedical.prescripteur.gerant.service:idService,nomService',
+                'dossierPatient.actesMedical.prescripteur.gerant.user:idUser,nom,prenom',
+            ])->paginate(15);
+        } else {
+            $idService = $user->gerant?->idService;
+
+            if ($idService === null) {
+                return response()->json(['data' => [], 'meta' => ['current_page' => 1, 'last_page' => 1, 'per_page' => 15, 'total' => 0], 'links' => []]);
+            }
+
+            $patients = Patient::whereHas('dossierPatient.actesMedical', function ($query) use ($idService): void {
+                $query->whereIn('type_acte', ['affectation', 'hospitalisation', 'consultation'])
+                    ->whereHas('prescripteur.gerant', function ($q) use ($idService): void {
+                        $q->where('idService', $idService);
+                    });
+            })->with([
+                'user:idUser,nom,prenom,sexe,telephone,email',
+                'dossierPatient.actesMedical.prescripteur.gerant.service:idService,nomService',
+                'dossierPatient.actesMedical.prescripteur.gerant.user:idUser,nom,prenom',
+            ])->paginate(15);
         }
-
-        $patients = Patient::whereHas('dossierPatient.actesMedical', function ($query) use ($idService): void {
-            $query->whereIn('type_acte', ['affectation', 'hospitalisation', 'consultation'])
-                ->whereHas('prescripteur.gerant', function ($q) use ($idService): void {
-                    $q->where('idService', $idService);
-                });
-        })->with('user:idUser,nom,prenom,sexe,telephone,email')->paginate(15);
 
         return response()->json([
             'data' => PatientResource::collection($patients),
@@ -83,6 +115,7 @@ class GerantController extends Controller
             'idPatient' => ['required', 'exists:patients,idPatient'],
             'motif' => ['required', 'string'],
             'idService' => ['required', 'exists:services,idService'],
+            'idPrescripteur' => ['required', 'exists:prescripteurs,idPrescripteur'],
             'dateAffectation' => ['nullable', 'date'],
             'statut' => ['nullable', 'in:en_cours,termine'],
         ]);
@@ -93,8 +126,6 @@ class GerantController extends Controller
             return response()->json(['message' => 'Profil gérant introuvable.'], 404);
         }
 
-        $idService = $request->idService;
-
         $patient = Patient::findOrFail($request->idPatient);
         $dossier = DossierPatient::where('idPatient', $patient->idPatient)->first();
 
@@ -104,22 +135,16 @@ class GerantController extends Controller
 
         $alreadyAffected = ActeMedical::where('idDossier', $dossier->idDossier)
             ->where('type_acte', 'affectation')
-            ->whereHas('prescripteur.gerant', fn ($q) => $q->where('idService', $idService))
+            ->where('idPrescripteur', $request->idPrescripteur)
             ->exists();
 
         if ($alreadyAffected) {
-            return response()->json(['message' => 'Ce patient est déjà affecté à ce service.'], 409);
-        }
-
-        $prescripteur = Prescripteur::whereHas('gerant', fn ($q) => $q->where('idService', $idService))->first();
-
-        if ($prescripteur === null) {
-            return response()->json(['message' => 'Aucun prescripteur trouvé dans ce service.'], 400);
+            return response()->json(['message' => 'Ce patient est déjà affecté à ce prescripteur.'], 409);
         }
 
         ActeMedical::create([
             'idDossier' => $dossier->idDossier,
-            'idPrescripteur' => $prescripteur->idPrescripteur,
+            'idPrescripteur' => $request->idPrescripteur,
             'dateDebut' => $request->dateAffectation ? Carbon::parse($request->dateAffectation) : now(),
             'motif' => $request->motif,
             'type_acte' => 'affectation',
@@ -127,7 +152,7 @@ class GerantController extends Controller
         ]);
 
         return response()->json([
-            'message' => 'Patient affecté au service avec succès.',
+            'message' => 'Patient affecté avec succès.',
             'data' => new PatientResource($patient->load('user:idUser,nom,prenom')),
         ]);
     }
@@ -188,7 +213,24 @@ class GerantController extends Controller
             'data' => $services->map(fn (Service $s) => [
                 'idService' => $s->idService,
                 'nomService' => $s->nomService,
+                'idSanitaire' => $s->idSanitaire,
                 'structureSanitaire' => $s->structureSanitaire?->nomSanitaire,
+            ]),
+        ]);
+    }
+
+    public function listPrescripteurs(int $idService): JsonResponse
+    {
+        $prescripteurs = Prescripteur::whereHas('gerant', fn ($q) => $q->where('idService', $idService))
+            ->with('gerant.user:idUser,nom,prenom')
+            ->get();
+
+        return response()->json([
+            'data' => $prescripteurs->map(fn (Prescripteur $p) => [
+                'idPrescripteur' => $p->idPrescripteur,
+                'specialite' => $p->specialite,
+                'nom' => $p->gerant?->user?->nom,
+                'prenom' => $p->gerant?->user?->prenom,
             ]),
         ]);
     }

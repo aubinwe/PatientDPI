@@ -57,7 +57,7 @@ class DossierService
 
         $last = (int) DossierPatient::withTrashed()
             ->where('numeroDossier', 'like', "{$prefix}%")
-            ->max(DB::raw("CAST(SUBSTRING(numeroDossier, " . (strlen($prefix) + 1) . ") AS UNSIGNED)"));
+            ->max(DB::raw('CAST(SUBSTRING(numeroDossier, '.(strlen($prefix) + 1).') AS UNSIGNED)'));
 
         return sprintf('%s%05d', $prefix, $last + 1);
     }

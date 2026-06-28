@@ -27,7 +27,7 @@
           <td><span class="status-badge" [class]="'status-' + cr.statut">{{ cr.statut }}</span></td>
           <td>
             <div class="action-btns">
-              <button class="action-btn action-btn-view">Détails</button>
+              <button (click)="openDetail(cr)" class="action-btn action-btn-view">Détails</button>
               <button (click)="genererFiche(cr)" class="action-btn action-btn-default">Générer fiche</button>
             </div>
           </td>
@@ -65,5 +65,19 @@
         </button>
       </div>
     </form>
+  </div>
+</div>
+
+<div *ngIf="showDetail && detailItem" class="modal-overlay" (click)="closeDetail()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Détails de la contre-référence</h3>
+    <div class="detail-grid">
+      <div class="detail-row"><strong>Patient :</strong> {{ detailItem.patient_nom }} {{ detailItem.patient_prenom }}</div>
+      <div class="detail-row"><strong>Structure retour :</strong> {{ detailItem.structure_retour }}</div>
+      <div class="detail-row"><strong>Statut :</strong> {{ detailItem.statut }}</div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="closeDetail()">Fermer</button>
+    </div>
   </div>
 </div>

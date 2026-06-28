@@ -1,91 +1,92 @@
 <h2 class="page-title">Informations Médicales</h2>
 
-<div *ngIf="loading" class="loading-state">Chargement des informations médicales...</div>
+<div *ngIf="loading" class="loading-state">
+  <i class="fas fa-spinner"></i> Chargement des informations médicales...
+</div>
 
-<div *ngIf="error" class="error-state">Erreur lors du chargement des informations.</div>
+<div *ngIf="error" class="error-state">
+  <i class="fas fa-exclamation-triangle"></i>
+  <p>Erreur lors du chargement des informations.</p>
+</div>
 
-<div *ngIf="info && !loading" class="info-container">
-  <section class="info-card">
-    <h3 class="card-title">Allergies</h3>
-    <table class="data-table" *ngIf="info.allergies.length > 0">
-      <thead>
-        <tr>
-          <th>Allergène</th>
-          <th>Réaction</th>
-          <th>Gravité</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let a of info.allergies">
-          <td>{{ a.allergene }}</td>
-          <td>{{ a.reaction }}</td>
-          <td><span class="status-badge" [class]="'gravite-' + a.gravite">{{ a.gravite }}</span></td>
-        </tr>
-      </tbody>
-    </table>
-    <p *ngIf="info.allergies.length === 0" class="empty-text">Aucune allergie enregistrée.</p>
+<div *ngIf="info && !loading" class="dossier-container">
+  <section class="dossier-section">
+    <h3 class="section-title">Informations Personnelles</h3>
+    <div class="section-content">
+      <div class="info-row">
+        <span class="info-label">Nom complet</span>
+        <span class="info-value">{{ info.patient.prenom }} {{ info.patient.nom }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Sexe</span>
+        <span class="info-value">{{ info.patient.sexe === 'M' ? 'Masculin' : 'Féminin' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Date de naissance</span>
+        <span class="info-value">{{ info.patient.dateNaissance }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Lieu de naissance</span>
+        <span class="info-value">{{ info.patient.lieuNaissance || '—' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Groupe sanguin</span>
+        <span class="info-value">{{ info.patient.groupeSanguin || '—' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Téléphone</span>
+        <span class="info-value">{{ info.patient.telephone }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Email</span>
+        <span class="info-value">{{ info.patient.email }}</span>
+      </div>
+    </div>
   </section>
 
-  <section class="info-card">
-    <h3 class="card-title">Traitements en Cours</h3>
-    <table class="data-table" *ngIf="info.traitements.length > 0">
-      <thead>
-        <tr>
-          <th>Médicament</th>
-          <th>Posologie</th>
-          <th>Date de début</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let t of info.traitements">
-          <td>{{ t.medicament }}</td>
-          <td>{{ t.posologie }}</td>
-          <td>{{ t.date_debut }}</td>
-        </tr>
-      </tbody>
-    </table>
-    <p *ngIf="info.traitements.length === 0" class="empty-text">Aucun traitement en cours.</p>
+  <section class="dossier-section">
+    <h3 class="section-title">Antécédents Médicaux</h3>
+    <div class="section-content">
+      <table class="data-table" *ngIf="info.antecedents.length > 0">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Description</th>
+            <th>Date de déclaration</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ant of info.antecedents">
+            <td>{{ ant.typeAntecedent }}</td>
+            <td>{{ ant.description }}</td>
+            <td>{{ ant.dateDeclaration || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="info.antecedents.length === 0" class="empty-text">Aucun antécédent enregistré.</p>
+    </div>
   </section>
 
-  <section class="info-card">
-    <h3 class="card-title">Vaccinations</h3>
-    <table class="data-table" *ngIf="info.vaccinations.length > 0">
-      <thead>
-        <tr>
-          <th>Vaccin</th>
-          <th>Date</th>
-          <th>Rappel</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let v of info.vaccinations">
-          <td>{{ v.vaccin }}</td>
-          <td>{{ v.date }}</td>
-          <td>{{ v.rappel }}</td>
-        </tr>
-      </tbody>
-    </table>
-    <p *ngIf="info.vaccinations.length === 0" class="empty-text">Aucune vaccination enregistrée.</p>
-  </section>
-
-  <section class="info-card">
-    <h3 class="card-title">Pathologies</h3>
-    <table class="data-table" *ngIf="info.pathologies.length > 0">
-      <thead>
-        <tr>
-          <th>Nom</th>
-          <th>Diagnostic</th>
-          <th>Date</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let p of info.pathologies">
-          <td>{{ p.nom }}</td>
-          <td>{{ p.diagnostic }}</td>
-          <td>{{ p.date }}</td>
-        </tr>
-      </tbody>
-    </table>
-    <p *ngIf="info.pathologies.length === 0" class="empty-text">Aucune pathologie enregistrée.</p>
+  <section class="dossier-section">
+    <h3 class="section-title">Consultations</h3>
+    <div class="section-content">
+      <table class="data-table" *ngIf="info.consultations.length > 0">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Symptômes</th>
+            <th>Diagnostic</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let cons of info.consultations">
+            <td>{{ cons.dateConsultation }}</td>
+            <td>{{ cons.symptome }}</td>
+            <td>{{ cons.diagnostic || '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p *ngIf="info.consultations.length === 0" class="empty-text">Aucune consultation enregistrée.</p>
+    </div>
   </section>
 </div>

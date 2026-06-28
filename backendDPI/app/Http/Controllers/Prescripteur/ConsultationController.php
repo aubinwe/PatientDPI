@@ -8,11 +8,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Prescripteur\CreateConsultationRequest;
 use App\Http\Resources\ConsultationResource;
 use App\Models\Consultation;
+use App\Services\AntecedentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ConsultationController extends Controller
 {
+    public function __construct(
+        private readonly AntecedentService $antecedentService,
+    ) {}
+
     public function index(): JsonResponse
     {
         $consultations = Consultation::where('idPrescripteur', auth()->user()->prescripteur->idPrescripteur)
@@ -43,6 +48,8 @@ class ConsultationController extends Controller
             'idPrescripteur' => auth()->user()->prescripteur->idPrescripteur,
             'dateConsultation' => now(),
         ]);
+
+        $this->creerAntecedentDepuisConsultation($consultation, $request->validated());
 
         return response()->json([
             'data' => new ConsultationResource($consultation->load([
@@ -86,5 +93,30 @@ class ConsultationController extends Controller
         Consultation::findOrFail($id)->delete();
 
         return response()->json(['message' => 'Consultation supprimée.']);
+    }
+
+    /**
+     * Crée automatiquement un antécédent médical à partir du diagnostic
+     * d'une consultation, en évitant les doublons.
+     */
+    private function creerAntecedentDepuisConsultation(Consultation $consultation, array $data): void
+    {
+        $diagnostic = trim($data['diagnostic'] ?? '');
+
+        if ($diagnostic === '') {
+            return;
+        }
+
+        $description = $diagnostic;
+        if (! empty($data['symptome'])) {
+            $description .= ' — Symptômes : '.trim($data['symptome']);
+        }
+
+        $this->antecedentService->creerSiAbsent(
+            idDossier: $consultation->idDossier,
+            typeAntecedent: 'medical',
+            description: $description,
+            idPrescripteur: $consultation->idPrescripteur,
+        );
     }
 }

@@ -1,17 +1,19 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Notification, NotificationService } from '../../../core/services/notification.service';
+import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'app-notification-container',
   standalone: true,
-  imports: [CommonModule],
+  imports: [NgClass],
   template: `
     <div class="notification-container">
-      @for (notif of notifications; track notif.id) {
-        <div class="notification notification-{{ notif.type }}" (click)="dismiss(notif.id)">
+      @for (n of notifications; track n.id) {
+        <div class="notification" [ngClass]="'notification-' + n.type" (click)="dismiss(n.id)">
+          <div class="notification-progress-bar" [style.animation-duration]="n.duration + 'ms'"></div>
           <div class="notification-icon">
-            @switch (notif.type) {
+            @switch (n.type) {
               @case ('success') { <i class="fas fa-check-circle"></i> }
               @case ('error')   { <i class="fas fa-exclamation-circle"></i> }
               @case ('warning') { <i class="fas fa-exclamation-triangle"></i> }
@@ -19,10 +21,10 @@ import { Notification, NotificationService } from '../../../core/services/notifi
             }
           </div>
           <div class="notification-body">
-            <div class="notification-title">{{ notif.title }}</div>
-            <div class="notification-message">{{ notif.message }}</div>
+            <div class="notification-title">{{ n.title }}</div>
+            <div class="notification-message">{{ n.message }}</div>
           </div>
-          <button class="notification-close" (click)="dismiss(notif.id); $event.stopPropagation()">
+          <button class="notification-close" (click)="dismiss(n.id); $event.stopPropagation()">
             <i class="fas fa-times"></i>
           </button>
         </div>
@@ -32,20 +34,25 @@ import { Notification, NotificationService } from '../../../core/services/notifi
 })
 export class NotificationContainerComponent implements OnInit, OnDestroy {
   notifications: Notification[] = [];
-  private cb: ((n: Notification[]) => void) | null = null;
+  private sub!: Subscription;
 
-  constructor(private notificationService: NotificationService) {}
+  constructor(
+    private readonly svc: NotificationService,
+    private readonly cdr: ChangeDetectorRef,
+  ) {}
 
   ngOnInit(): void {
-    this.cb = (n) => (this.notifications = n);
-    this.notificationService.onNotificationsChange(this.cb);
+    this.sub = this.svc.getNotifications$().subscribe(list => {
+      this.notifications = list;
+      this.cdr.detectChanges();
+    });
   }
 
   ngOnDestroy(): void {
-    this.cb = null;
+    this.sub.unsubscribe();
   }
 
   dismiss(id: string): void {
-    this.notificationService.dismiss(id);
+    this.svc.dismiss(id);
   }
 }

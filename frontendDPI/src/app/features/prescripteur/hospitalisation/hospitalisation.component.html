@@ -29,7 +29,7 @@
           <td><span class="status-badge" [class]="'status-' + h.statut">{{ h.statut }}</span></td>
           <td>
             <div class="action-btns">
-              <button class="action-btn action-btn-view">Détails</button>
+              <button (click)="openDetail(h)" class="action-btn action-btn-view">Détails</button>
               <button (click)="openEditForm(h)" class="action-btn action-btn-edit">Modifier</button>
               <button (click)="confirmDelete(h)" class="action-btn action-btn-delete">Supprimer</button>
             </div>
@@ -43,13 +43,14 @@
 
 <div *ngIf="showForm" class="modal-overlay">
   <div class="modal-content">
-    <h3>{{ formMode === 'create' ? 'Nouvelle hospitalisation' : 'Modifier l\'hospitalisation' }}</h3>
+    <h3>{{ formMode === 'create' ? 'Nouvelle hospitalisation' : 'Modifier le statut' }}</h3>
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
       <div class="form-group" *ngIf="formMode === 'create'">
         <label class="form-label">Dossier patient</label>
         <div class="search-container">
-          <input class="form-input" [value]="selectedDossierLabel" (input)="dossierSearchQuery = $any($event.target).value; onDossierSearchInput()" placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
-          <div *ngIf="dossierSearchQuery.length >= 2" class="search-results">
+          <input class="form-input" [formControl]="dossierSearchControl"
+                 placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
+          <div *ngIf="dossierSearchControl.value && dossierSearchControl.value.length >= 2" class="search-results">
             <div *ngIf="dossierSearching" class="search-loading">Recherche...</div>
             <div *ngIf="!dossierSearching && dossierSearchResults.length === 0" class="search-empty">Aucun dossier trouvé</div>
             <div *ngFor="let d of dossierSearchResults" class="search-item" (click)="selectDossier(d)">
@@ -62,42 +63,45 @@
         <label class="form-label">Motif <span class="required">*</span></label>
         <input type="text" formControlName="motif" class="form-input" placeholder="Motif de l'hospitalisation">
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Date d'entrée prévue</label>
-          <input type="date" formControlName="dateEntreePrevue" class="form-input">
+      @if (formMode === 'create') {
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Date d'entrée prévue</label>
+            <input type="date" formControlName="dateEntreePrevue" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date de sortie prévue</label>
+            <input type="date" formControlName="dateSortiePrevue" class="form-input">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Chambre</label>
+            <input type="text" formControlName="chambre" class="form-input" placeholder="N° chambre">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Lit</label>
+            <input type="text" formControlName="lit" class="form-input" placeholder="N° lit">
+          </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Date de sortie prévue</label>
-          <input type="date" formControlName="dateSortiePrevue" class="form-input">
+          <label class="form-label">Mode d'entrée</label>
+          <select formControlName="modeEntree" class="form-select">
+            <option value="programmee">Programmée</option>
+            <option value="urgence">Urgence</option>
+            <option value="transfert">Transfert</option>
+          </select>
         </div>
-      </div>
-      <div class="form-row">
+      }
+      @if (formMode === 'edit') {
         <div class="form-group">
-          <label class="form-label">Chambre</label>
-          <input type="text" formControlName="chambre" class="form-input" placeholder="N° chambre">
+          <label class="form-label">Statut</label>
+          <select formControlName="statutHospi" class="form-select">
+            <option value="en_cours">En cours</option>
+            <option value="terminee">Terminée</option>
+          </select>
         </div>
-        <div class="form-group">
-          <label class="form-label">Lit</label>
-          <input type="text" formControlName="lit" class="form-input" placeholder="N° lit">
-        </div>
-      </div>
-      <div class="form-group" *ngIf="formMode === 'create'">
-        <label class="form-label">Mode d'entrée</label>
-        <select formControlName="modeEntree" class="form-select">
-          <option value="programmee">Programmée</option>
-          <option value="urgence">Urgence</option>
-          <option value="transfert">Transfert</option>
-        </select>
-      </div>
-      <div class="form-group" *ngIf="formMode === 'edit'">
-        <label class="form-label">Statut</label>
-        <select formControlName="statutHospi" class="form-select">
-          <option value="en_cours">En cours</option>
-          <option value="terminee">Terminée</option>
-          <option value="transferee">Transférée</option>
-        </select>
-      </div>
+      }
       <div class="form-actions">
         <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="submitting">Annuler</button>
         <button type="submit" class="btn btn-primary" [disabled]="submitting">
@@ -106,5 +110,26 @@
         </button>
       </div>
     </form>
+  </div>
+</div>
+
+<div *ngIf="showDetail && detailItem" class="modal-overlay" (click)="closeDetail()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Détails de l'hospitalisation</h3>
+    <div class="detail-grid">
+      <div class="detail-row"><strong>Patient :</strong> {{ detailItem.patient_nom }} {{ detailItem.patient_prenom }}</div>
+      <div class="detail-row"><strong>N° Dossier :</strong> {{ detailItem.numeroDossier }}</div>
+      <div class="detail-row"><strong>Motif :</strong> {{ detailItem.motif }}</div>
+      <div class="detail-row"><strong>Date début :</strong> {{ detailItem.date_debut }}</div>
+      <div class="detail-row"><strong>Date entrée prévue :</strong> {{ detailItem.dateEntreePrevue }}</div>
+      <div class="detail-row"><strong>Date sortie prévue :</strong> {{ detailItem.dateSortiePrevue }}</div>
+      <div class="detail-row"><strong>Mode d'entrée :</strong> {{ detailItem.modeEntree }}</div>
+      <div class="detail-row"><strong>Chambre :</strong> {{ detailItem.chambre }}</div>
+      <div class="detail-row"><strong>Lit :</strong> {{ detailItem.lit }}</div>
+      <div class="detail-row"><strong>Statut :</strong> {{ detailItem.statut }}</div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="closeDetail()">Fermer</button>
+    </div>
   </div>
 </div>

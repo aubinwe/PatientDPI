@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpParams } from '@angular/common/http';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 interface ContreReference {
   id: number;
@@ -18,14 +19,19 @@ interface ReferenceOption {
   date: string;
 }
 
-const mapContreReference = (r: Record<string, unknown>): ContreReference => ({
-  id: r['id_reference'] as number ?? r['idReference'] as number,
-  date: r['created_at'] as string ?? '',
-  patient_nom: '',
-  patient_prenom: '',
-  structure_retour: r['structure_depart'] as string ?? r['structureDepart'] as string ?? '',
-  statut: r['statut'] as string ?? '',
-});
+const mapContreReference = (r: Record<string, unknown>): ContreReference => {
+  const dossier = r['dossierPatient'] as Record<string, unknown> | undefined;
+  const patient = dossier?.['patient'] as Record<string, unknown> | undefined;
+  const user = patient?.['user'] as Record<string, unknown> | undefined;
+  return {
+    id: r['idReference'] as number ?? r['id_reference'] as number,
+    date: r['created_at'] as string ?? '',
+    patient_nom: String(user?.['nom'] ?? ''),
+    patient_prenom: String(user?.['prenom'] ?? ''),
+    structure_retour: r['structureDepart'] as string ?? '',
+    statut: r['statut'] as string ?? '',
+  };
+};
 
 const mapReferenceOption = (r: Record<string, unknown>): ReferenceOption => ({
   idReference: (r['id_reference'] as number) ?? (r['idReference'] as number),
@@ -42,13 +48,16 @@ const mapReferenceOption = (r: Record<string, unknown>): ReferenceOption => ({
 export class ContreReferenceComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly fb = inject(FormBuilder);
+  private readonly notification = inject(NotificationService);
 
   protected loading = true;
   protected error = false;
   protected contreReferences: ContreReference[] = [];
   protected referenceOptions: ReferenceOption[] = [];
   protected showForm = false;
+  protected showDetail = false;
   protected selectedItem: ContreReference | null = null;
+  protected detailItem: ContreReference | null = null;
   protected submitting = false;
 
   protected form = this.fb.group({
@@ -107,14 +116,32 @@ export class ContreReferenceComponent implements OnInit {
       descriptionRef: raw.descriptionRef,
       structureDestination: raw.structureDestination,
     }).subscribe({ 
-      next: () => { this.closeForm(); this.loading = true; this.loadContreReferences(); },
-      error: () => { this.submitting = false; }
+      next: () => {
+        this.notification.success('Succès', 'Contre-référence envoyée avec succès');
+        this.closeForm();
+        this.loading = true;
+        this.loadContreReferences();
+      },
+      error: (err) => {
+        this.notification.error('Erreur', err.error?.message || 'Erreur lors de l\'envoi de la contre-référence');
+        this.submitting = false;
+      }
     });
+  }
+
+  protected openDetail(cr: ContreReference): void {
+    this.detailItem = cr;
+    this.showDetail = true;
+  }
+
+  protected closeDetail(): void {
+    this.showDetail = false;
+    this.detailItem = null;
   }
 
   protected genererFiche(cr: ContreReference): void {
     this.apiService.get(`prescripteur/contre-references/${cr.id}/fiche`).subscribe({
-      next: () => { alert('Fiche générée avec succès.'); }
+      next: () => { this.notification.success('Succès', 'Fiche générée avec succès.'); }
     });
   }
 }

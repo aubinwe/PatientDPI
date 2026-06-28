@@ -8,11 +8,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\HospitalisationResource;
 use App\Models\ActeMedical;
 use App\Models\Hospitalisation;
+use App\Services\AntecedentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class HospitalisationController extends Controller
 {
+    public function __construct(
+        private readonly AntecedentService $antecedentService,
+    ) {}
+
     public function index(): JsonResponse
     {
         $hospitalisations = Hospitalisation::whereHas('acteMedical', function ($q): void {
@@ -63,6 +68,13 @@ class HospitalisationController extends Controller
             'statutHospi' => 'en_cours',
         ]);
 
+        $this->antecedentService->creerSiAbsent(
+            idDossier: $validated['idDossier'],
+            typeAntecedent: 'medical',
+            description: 'Hospitalisation : '.$validated['motif'],
+            idPrescripteur: auth()->user()->prescripteur->idPrescripteur,
+        );
+
         return response()->json([
             'data' => new HospitalisationResource($hospitalisation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             'message' => 'Hospitalisation créée.',
@@ -89,7 +101,9 @@ class HospitalisationController extends Controller
             'statutHospi' => ['sometimes', 'in:en_cours,terminee,transferee,decede'],
             'chambre' => ['nullable', 'string', 'max:20'],
             'lit' => ['nullable', 'string', 'max:20'],
+            'dateEntreePrevue' => ['nullable', 'date'],
             'dateSortiePrevue' => ['nullable', 'date'],
+            'modeEntree' => ['nullable', 'string', 'in:urgence,programmee,transfert'],
             'modeSortie' => ['nullable', 'string'],
         ]);
 
@@ -100,7 +114,7 @@ class HospitalisationController extends Controller
         }
 
         return response()->json([
-            'data' => new HospitalisationResource($hospitalisation->load('acteMedical')),
+            'data' => new HospitalisationResource($hospitalisation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             'message' => 'Hospitalisation mise à jour.',
         ]);
     }
@@ -126,7 +140,7 @@ class HospitalisationController extends Controller
         ]);
 
         return response()->json([
-            'data' => new HospitalisationResource($hospitalisation->load('acteMedical')),
+            'data' => new HospitalisationResource($hospitalisation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             'message' => 'Sortie enregistrée.',
         ]);
     }

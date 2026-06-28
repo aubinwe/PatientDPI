@@ -41,6 +41,14 @@ Route::prefix('auth')->group(function () {
 
 /*
 |--------------------------------------------------------------------------
+| Routes publiques (sans authentification)
+|--------------------------------------------------------------------------
+*/
+Route::get('/public/structures-liste', [GerantController::class, 'listStructures']);
+Route::get('/public/services-liste', [GerantController::class, 'listServices']);
+
+/*
+|--------------------------------------------------------------------------
 | Routes protégées par JWT
 |--------------------------------------------------------------------------
 */
@@ -79,6 +87,7 @@ Route::middleware('auth:api')->group(function () {
         Route::get('/patients-sans-dossier/search', [GerantController::class, 'searchPatientsSansDossier']);
         Route::get('/services-liste', [GerantController::class, 'listServices']);
         Route::get('/structures-liste', [GerantController::class, 'listStructures']);
+        Route::get('/prescripteurs/{idService}', [GerantController::class, 'listPrescripteurs']);
         Route::get('/patients-affectes', [GerantController::class, 'patientsAffectes']);
         Route::post('/affectations', [GerantController::class, 'affecterPatient']);
         Route::get('/references/recues', [GerantReferenceController::class, 'index']);

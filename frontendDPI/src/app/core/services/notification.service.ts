@@ -1,4 +1,5 @@
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
+import { BehaviorSubject, Observable } from 'rxjs';
 
 export interface Notification {
   id: string;
@@ -11,29 +12,23 @@ export interface Notification {
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private notifications: Notification[] = [];
-  private listeners: Array<(notifications: Notification[]) => void> = [];
+  private readonly subject = new BehaviorSubject<Notification[]>([]);
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private counter = 0;
 
-  getNotifications(): Notification[] {
-    return this.notifications;
-  }
+  constructor(private readonly zone: NgZone) {}
 
-  onNotificationsChange(callback: (notifications: Notification[]) => void): void {
-    this.listeners.push(callback);
+  getNotifications$(): Observable<Notification[]> {
+    return this.subject.asObservable();
   }
 
   show(title: string, message: string, type: Notification['type'] = 'info', duration = 5000): void {
-    const notification: Notification = {
-      id: crypto.randomUUID(),
-      title,
-      message,
-      type,
-      duration,
-    };
-    this.notifications.push(notification);
-    this.notify();
+    const id = `n-${++this.counter}-${Date.now()}`;
+    this.notifications.push({ id, title, message, type, duration });
+    this.emit();
 
     if (duration > 0) {
-      setTimeout(() => this.dismiss(notification.id), duration);
+      this.scheduleDismiss(id, duration);
     }
   }
 
@@ -54,16 +49,41 @@ export class NotificationService {
   }
 
   dismiss(id: string): void {
+    this.clearTimer(id);
     this.notifications = this.notifications.filter(n => n.id !== id);
-    this.notify();
+    this.emit();
   }
 
   clear(): void {
+    this.timers.forEach((_, id) => this.clearTimer(id));
+    this.timers.clear();
     this.notifications = [];
-    this.notify();
+    this.emit();
   }
 
-  private notify(): void {
-    this.listeners.forEach(cb => cb([...this.notifications]));
+  /**
+   * Émet la liste dans le zone Angular pour garantir la change detection.
+   */
+  private emit(): void {
+    this.zone.run(() => {
+      this.subject.next([...this.notifications]);
+    });
+  }
+
+  private scheduleDismiss(id: string, duration: number): void {
+    this.clearTimer(id);
+    const timerId = setTimeout(() => {
+      this.timers.delete(id);
+      this.dismiss(id);
+    }, duration);
+    this.timers.set(id, timerId);
+  }
+
+  private clearTimer(id: string): void {
+    const timerId = this.timers.get(id);
+    if (timerId !== undefined) {
+      clearTimeout(timerId);
+      this.timers.delete(id);
+    }
   }
 }

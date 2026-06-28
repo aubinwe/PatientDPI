@@ -9,11 +9,16 @@ use App\Http\Resources\MiseEnObservationResource;
 use App\Models\ActeMedical;
 use App\Models\Hospitalisation;
 use App\Models\MiseEnObservation;
+use App\Services\AntecedentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MiseEnObservationController extends Controller
 {
+    public function __construct(
+        private readonly AntecedentService $antecedentService,
+    ) {}
+
     public function index(): JsonResponse
     {
         $observations = MiseEnObservation::whereHas('acteMedical', function ($q): void {
@@ -58,6 +63,13 @@ class MiseEnObservationController extends Controller
             'signesVitaux' => $validated['signesVitaux'] ?? null,
         ]);
 
+        $this->antecedentService->creerSiAbsent(
+            idDossier: $validated['idDossier'],
+            typeAntecedent: 'medical',
+            description: 'Observation : '.$validated['motif'],
+            idPrescripteur: auth()->user()->prescripteur->idPrescripteur,
+        );
+
         return response()->json([
             'data' => new MiseEnObservationResource($observation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             'message' => 'Mise en observation créée.',
@@ -83,12 +95,13 @@ class MiseEnObservationController extends Controller
             'dureeObservation' => ['sometimes', 'integer', 'min:1', 'max:72'],
             'signesVitaux' => ['nullable', 'json'],
             'evolution' => ['nullable', 'string'],
+            'statutObservation' => ['sometimes', 'string', 'in:en_cours,terminee,hospitalisee'],
         ]);
 
         $observation->update($validated);
 
         return response()->json([
-            'data' => new MiseEnObservationResource($observation),
+            'data' => new MiseEnObservationResource($observation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             'message' => 'Observation mise à jour.',
         ]);
     }
@@ -101,7 +114,7 @@ class MiseEnObservationController extends Controller
         $observation->acteMedical->update(['dateFin' => now(), 'statut' => 'termine']);
 
         return response()->json([
-            'data' => new MiseEnObservationResource($observation->load('acteMedical')),
+            'data' => new MiseEnObservationResource($observation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             'message' => 'Observation clôturée.',
         ]);
     }
@@ -129,7 +142,7 @@ class MiseEnObservationController extends Controller
         return response()->json([
             'message' => 'Patient hospitalisé depuis l\'observation.',
             'data' => [
-                'observation' => new MiseEnObservationResource($observation->load('acteMedical')),
+                'observation' => new MiseEnObservationResource($observation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             ],
         ]);
     }

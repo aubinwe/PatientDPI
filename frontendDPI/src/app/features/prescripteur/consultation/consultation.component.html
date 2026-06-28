@@ -27,7 +27,7 @@
           <td>{{ c.diagnostic }}</td>
           <td>
             <div class="action-btns">
-              <a [routerLink]="['/prescripteur/consultation', c.id]" class="action-btn action-btn-view">Détails</a>
+              <button (click)="openDetail(c)" class="action-btn action-btn-view">Détails</button>
               <button (click)="openEditForm(c)" class="action-btn action-btn-edit">Modifier</button>
               <button (click)="confirmDelete(c)" class="action-btn action-btn-delete">Supprimer</button>
             </div>
@@ -46,8 +46,9 @@
       <div class="form-group" *ngIf="formMode === 'create'">
         <label class="form-label">Dossier patient</label>
         <div class="search-container">
-          <input class="form-input" [value]="selectedDossierLabel" (input)="dossierSearchQuery = $any($event.target).value; onDossierSearchInput()" placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
-          <div *ngIf="dossierSearchQuery.length >= 2" class="search-results">
+          <input class="form-input" [formControl]="dossierSearchControl"
+                 placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
+          <div *ngIf="dossierSearchControl.value && dossierSearchControl.value.length >= 2" class="search-results">
             <div *ngIf="dossierSearching" class="search-loading">Recherche...</div>
             <div *ngIf="!dossierSearching && dossierSearchResults.length === 0" class="search-empty">Aucun dossier trouvé</div>
             <div *ngFor="let d of dossierSearchResults" class="search-item" (click)="selectDossier(d)">
@@ -78,3 +79,21 @@
     </form>
   </div>
 </div>
+
+@if (showDetail && detailItem) {
+  <div class="modal-overlay" (click)="closeDetail()">
+    <div class="modal-content" (click)="$event.stopPropagation()">
+      <h3>Détails de la consultation</h3>
+      <div class="detail-grid">
+        <div class="detail-row"><strong>Patient :</strong> {{ detailItem.patient_nom }} {{ detailItem.patient_prenom }}</div>
+        <div class="detail-row"><strong>N° Dossier :</strong> {{ detailItem.numeroDossier }}</div>
+        <div class="detail-row"><strong>Date :</strong> {{ detailItem.date }}</div>
+        <div class="detail-row"><strong>Symptômes :</strong> {{ detailItem.symptomes }}</div>
+        <div class="detail-row"><strong>Diagnostic :</strong> {{ detailItem.diagnostic }}</div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="closeDetail()">Fermer</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,7 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, of, finalize } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
@@ -12,6 +12,8 @@ interface Observation {
   date: string;
   duree: string;
   statut: string;
+  motif?: string;
+  numeroDossier?: string;
 }
 
 interface DossierResult {
@@ -26,12 +28,14 @@ const mapObservation = (r: Record<string, unknown>): Observation => {
   const patient = dossier?.['patient'] as Record<string, unknown> | undefined;
   const user = patient?.['user'] as Record<string, unknown> | undefined;
   return {
-    id: (r['idMiseEnObservation'] as number),
+    id: (r['idObservation'] as number) ?? (r['idMiseEnObservation'] as number),
     patient_nom: String(user?.['nom'] ?? ''),
     patient_prenom: String(user?.['prenom'] ?? ''),
     date: String(acte?.['dateDebut'] ?? ''),
     duree: String(r['dureeObservation'] ?? ''),
     statut: String(r['statutObservation'] ?? ''),
+    motif: String(acte?.['motif'] ?? ''),
+    numeroDossier: String(dossier?.['numeroDossier'] ?? ''),
   };
 };
 
@@ -46,63 +50,55 @@ export class ObservationComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly fb = inject(FormBuilder);
   private readonly notification = inject(NotificationService);
-  private readonly searchSubject = new Subject<string>();
 
   protected loading = true;
   protected error = false;
   protected observations: Observation[] = [];
   protected showForm = false;
+  protected showDetail = false;
   protected formMode: 'create' | 'edit' = 'create';
   protected selectedItem: Observation | null = null;
+  protected detailItem: Observation | null = null;
   protected submitting = false;
 
   protected form = this.fb.group({
     idDossier: [null as number | null, Validators.required],
     motif: ['', [Validators.required, Validators.minLength(10)]],
     dureeObservation: ['', [Validators.required, Validators.min(1), Validators.max(72)]],
-    signesVitaux: ['']
+    signesVitaux: [''],
+    statutObservation: [''],
   });
 
-  protected dossierSearchQuery = '';
   protected dossierSearchResults: DossierResult[] = [];
   protected dossierSearching = false;
   protected selectedDossierLabel = '';
+  protected dossierSearchControl = this.fb.control('');
 
   ngOnInit(): void {
     this.loadObservations();
-    this.searchSubject.pipe(
+    this.dossierSearchControl.valueChanges.pipe(
       debounceTime(300),
       distinctUntilChanged(),
       switchMap(q => {
-        if (q.length < 2) {
+        if (!q || q.length < 2) {
           this.dossierSearchResults = [];
-          return [];
+          return of({ data: [] as DossierResult[] });
         }
         this.dossierSearching = true;
-        return this.apiService.get<{ data: DossierResult[] }>(`gerant/dossiers/search?q=${q}`);
+        return this.apiService.get<{ data: DossierResult[] }>(`gerant/dossiers/search?q=${q}`).pipe(
+          finalize(() => { this.dossierSearching = false; })
+        );
       })
     ).subscribe({
-      next: (res) => {
-        this.dossierSearchResults = res.data ?? [];
-        this.dossierSearching = false;
-      },
-      error: () => {
-        this.dossierSearchResults = [];
-        this.dossierSearching = false;
-      }
+      next: (res) => { this.dossierSearchResults = res.data ?? []; },
+      error: () => { this.dossierSearchResults = []; }
     });
-  }
-
-  onDossierSearchInput(): void {
-    this.form.patchValue({ idDossier: null });
-    this.selectedDossierLabel = '';
-    this.searchSubject.next(this.dossierSearchQuery);
   }
 
   selectDossier(d: DossierResult): void {
     this.form.patchValue({ idDossier: d.idDossier });
     this.selectedDossierLabel = `#${d.numeroDossier} - ${d.patient.user.nom} ${d.patient.user.prenom}`;
-    this.dossierSearchQuery = '';
+    this.dossierSearchControl.setValue('', { emitEvent: false });
     this.dossierSearchResults = [];
   }
 
@@ -122,8 +118,11 @@ export class ObservationComponent implements OnInit {
   protected openNewForm(): void {
     this.formMode = 'create';
     this.selectedItem = null;
+    this.form.get('idDossier')?.setValidators([Validators.required]);
+    this.form.get('motif')?.setValidators([Validators.required, Validators.minLength(10)]);
+    this.form.get('idDossier')?.updateValueAndValidity();
+    this.form.get('motif')?.updateValueAndValidity();
     this.form.reset({ idDossier: null, motif: '', dureeObservation: '', signesVitaux: '' });
-    this.dossierSearchQuery = '';
     this.dossierSearchResults = [];
     this.selectedDossierLabel = '';
     this.showForm = true;
@@ -132,8 +131,22 @@ export class ObservationComponent implements OnInit {
   protected openEditForm(o: Observation): void {
     this.formMode = 'edit';
     this.selectedItem = o;
-    this.form.patchValue({ dureeObservation: o.duree, signesVitaux: '' });
+    this.form.get('idDossier')?.clearValidators();
+    this.form.get('motif')?.clearValidators();
+    this.form.get('idDossier')?.updateValueAndValidity();
+    this.form.get('motif')?.updateValueAndValidity();
+    this.form.patchValue({ dureeObservation: o.duree, signesVitaux: '', statutObservation: o.statut });
     this.showForm = true;
+  }
+
+  protected openDetail(o: Observation): void {
+    this.detailItem = o;
+    this.showDetail = true;
+  }
+
+  protected closeDetail(): void {
+    this.showDetail = false;
+    this.detailItem = null;
   }
 
   protected closeForm(): void {
@@ -171,7 +184,7 @@ export class ObservationComponent implements OnInit {
       this.apiService.put('prescripteur/observations', this.selectedItem.id, {
         dureeObservation: raw.dureeObservation,
         signesVitaux: raw.signesVitaux ? JSON.stringify(raw.signesVitaux) : null,
-        evolution: '',
+        statutObservation: raw.statutObservation || undefined,
       }).subscribe({ 
         next: () => {
           this.notification.success('Succès', 'Mise en observation mise à jour avec succès');

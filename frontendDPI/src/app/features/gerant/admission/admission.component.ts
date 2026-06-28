@@ -7,20 +7,34 @@ import { NotificationService } from '../../../core/services/notification.service
 
 interface Admission {
   id: number;
+  idDossier: number | null;
   patient_nom: string;
   patient_prenom: string;
-  service: string;
   date_admission: string;
   type_admission: string;
   statut: string;
+  chambre: string;
+  lit: string;
+  service: string;
+  prescripteur: string;
+  idPrescripteur: number | null;
+  idService: number | null;
 }
 
 interface PatientResult {
   idPatient: number;
+  idDossier: number | null;
   nom: string;
   prenom: string;
   telephone: string;
   email: string;
+}
+
+interface PrescripteurResult {
+  idPrescripteur: number;
+  specialite: string;
+  nom: string;
+  prenom: string;
 }
 
 const mapAdmission = (r: Record<string, unknown>): Admission => {
@@ -28,14 +42,25 @@ const mapAdmission = (r: Record<string, unknown>): Admission => {
   const dossier = acte?.['dossierPatient'] as Record<string, unknown> | undefined;
   const patient = dossier?.['patient'] as Record<string, unknown> | undefined;
   const user = patient?.['user'] as Record<string, unknown> | undefined;
+  const prescripteur = acte?.['prescripteur'] as Record<string, unknown> | undefined;
+  const gerant = prescripteur?.['gerant'] as Record<string, unknown> | undefined;
+  const service = gerant?.['service'] as Record<string, unknown> | undefined;
+  const prescripteurUser = prescripteur?.['user'] as Record<string, unknown> | undefined;
+
   return {
     id: (r['idHospitalisation'] as number),
+    idDossier: dossier?.['idDossier'] as number ?? null,
     patient_nom: String(user?.['nom'] ?? ''),
     patient_prenom: String(user?.['prenom'] ?? ''),
-    service: '',
     date_admission: String(r['dateAdmission'] ?? acte?.['dateDebut'] ?? ''),
     type_admission: String(r['typeAdmission'] ?? 'programme'),
     statut: String(r['statutHospi'] ?? ''),
+    chambre: String(r['chambre'] ?? ''),
+    lit: String(r['lit'] ?? ''),
+    service: service?.['nomService'] as string ?? '',
+    prescripteur: prescripteurUser ? `${prescripteurUser['prenom'] ?? ''} ${prescripteurUser['nom'] ?? ''}`.trim() : '',
+    idPrescripteur: prescripteur?.['idPrescripteur'] as number ?? null,
+    idService: service?.['idService'] as number ?? null,
   };
 };
 
@@ -61,10 +86,13 @@ export class AdmissionComponent implements OnInit {
   protected form: FormGroup = this.fb.group({
     idPatient: [null as number | null, Validators.required],
     motif: ['', Validators.required],
+    idService: [null as number | null],
+    idPrescripteur: [null as number | null],
     dateAdmission: [new Date().toISOString().substring(0, 10), Validators.required],
     typeAdmission: ['programme', Validators.required],
-    service: [''],
-    date_admission: ['']
+    statutHospi: [''],
+    chambre: [''],
+    lit: [''],
   });
   protected submitting = false;
 
@@ -73,8 +101,12 @@ export class AdmissionComponent implements OnInit {
   protected patientSearching = false;
   protected selectedPatientName = '';
 
+  protected services: { id: number; nom: string }[] = [];
+  protected prescripteurs: PrescripteurResult[] = [];
+
   ngOnInit(): void {
     this.loadAdmissions();
+    this.loadServices();
     this.searchSubject.pipe(
       debounceTime(300),
       distinctUntilChanged(),
@@ -111,6 +143,18 @@ export class AdmissionComponent implements OnInit {
     this.patientSearchResults = [];
   }
 
+  onServiceChange(): void {
+    const idService = this.form.value.idService;
+    this.form.patchValue({ idPrescripteur: null });
+    this.prescripteurs = [];
+    if (idService) {
+      this.apiService.get<{ data: PrescripteurResult[] }>(`gerant/prescripteurs/${idService}`).subscribe({
+        next: (res) => { this.prescripteurs = res.data ?? []; },
+        error: () => { this.prescripteurs = []; },
+      });
+    }
+  }
+
   private loadAdmissions(): void {
     this.loading = true;
     this.error = false;
@@ -126,27 +170,59 @@ export class AdmissionComponent implements OnInit {
     });
   }
 
+  private loadServices(): void {
+    this.apiService.get<{ data: { idService: number; nomService: string }[] }>('gerant/services-liste').subscribe({
+      next: (res) => { this.services = (res.data ?? []).map(s => ({ id: s.idService, nom: s.nomService })); },
+    });
+  }
+
   openCreateForm(): void {
     this.formMode = 'create';
     this.selectedId = null;
     this.form.reset({
       idPatient: null,
       motif: '',
+      idService: null,
+      idPrescripteur: null,
       dateAdmission: new Date().toISOString().substring(0, 10),
       typeAdmission: 'programme',
-      service: '',
-      date_admission: '',
+      statutHospi: '',
+      chambre: '',
+      lit: '',
     });
     this.patientSearchQuery = '';
     this.patientSearchResults = [];
     this.selectedPatientName = '';
+    this.prescripteurs = [];
     this.showForm = true;
   }
 
   openEditForm(a: Admission): void {
     this.formMode = 'edit';
     this.selectedId = a.id;
-    this.form.patchValue({ service: a.service, date_admission: a.date_admission });
+    this.form.reset({
+      idPatient: null,
+      motif: '',
+      idService: a.idService,
+      idPrescripteur: a.idPrescripteur,
+      dateAdmission: a.date_admission,
+      typeAdmission: a.type_admission,
+      statutHospi: a.statut,
+      chambre: a.chambre,
+      lit: a.lit,
+    });
+    this.selectedPatientName = `${a.patient_nom} ${a.patient_prenom}`;
+    this.prescripteurs = [];
+
+    if (a.idService) {
+      this.apiService.get<{ data: PrescripteurResult[] }>(`gerant/prescripteurs/${a.idService}`).subscribe({
+        next: (res) => {
+          this.prescripteurs = res.data ?? [];
+          this.form.patchValue({ idPrescripteur: a.idPrescripteur });
+        },
+      });
+    }
+
     this.showForm = true;
   }
 
@@ -160,23 +236,44 @@ export class AdmissionComponent implements OnInit {
     if (this.form.invalid) return;
     this.submitting = true;
     const raw = this.form.value;
-    const body = this.formMode === 'create'
-      ? { idPatient: raw.idPatient, motif: raw.motif, dateAdmission: raw.dateAdmission, typeAdmission: raw.typeAdmission }
-      : { service: raw.service, date_admission: raw.date_admission };
-    const obs = this.formMode === 'create'
-      ? this.apiService.post('gerant/admissions', body)
-      : this.apiService.put('gerant/admissions', this.selectedId!, body);
-    obs.subscribe({
-      next: () => {
-        this.notification.success('Succès', this.formMode === 'create' ? 'Admission créée avec succès' : 'Admission mise à jour avec succès');
-        this.closeForm();
-        this.loadAdmissions();
-      },
-      error: (err) => {
-        this.notification.error('Erreur', err.error?.message || 'Une erreur est survenue lors de l\'enregistrement de l\'admission');
-        this.submitting = false;
-      }
-    });
+
+    if (this.formMode === 'create') {
+      this.apiService.post('gerant/admissions', {
+        idPatient: raw.idPatient,
+        idPrescripteur: raw.idPrescripteur,
+        motif: raw.motif,
+        dateAdmission: raw.dateAdmission,
+        typeAdmission: raw.typeAdmission,
+      }).subscribe({
+        next: () => {
+          this.notification.success('Succès', 'Admission créée avec succès');
+          this.closeForm();
+          this.loadAdmissions();
+        },
+        error: (err) => {
+          this.notification.error('Erreur', err.error?.message || 'Une erreur est survenue');
+          this.submitting = false;
+        }
+      });
+    } else {
+      this.apiService.put('gerant/admissions', this.selectedId!, {
+        statutHospi: raw.statutHospi,
+        typeAdmission: raw.typeAdmission,
+        chambre: raw.chambre,
+        lit: raw.lit,
+        dateAdmission: raw.dateAdmission,
+      }).subscribe({
+        next: () => {
+          this.notification.success('Succès', 'Admission mise à jour avec succès');
+          this.closeForm();
+          this.loadAdmissions();
+        },
+        error: (err) => {
+          this.notification.error('Erreur', err.error?.message || 'Une erreur est survenue');
+          this.submitting = false;
+        }
+      });
+    }
   }
 
   confirmDelete(id: number): void {
@@ -187,7 +284,7 @@ export class AdmissionComponent implements OnInit {
           this.loadAdmissions();
         },
         error: (err) => {
-          this.notification.error('Erreur', err.error?.message || 'Une erreur est survenue lors de la suppression de l\'admission');
+          this.notification.error('Erreur', err.error?.message || 'Une erreur est survenue');
         }
       });
     }
@@ -200,5 +297,10 @@ export class AdmissionComponent implements OnInit {
       'pas_urgence': 'Pas d\'urgence',
     };
     return labels[type] ?? type;
+  }
+
+  getServiceName(id: number | null): string {
+    if (!id) return '';
+    return this.services.find(s => s.id === id)?.nom ?? '';
   }
 }

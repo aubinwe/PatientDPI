@@ -19,6 +19,7 @@ use App\Models\StructureSanitaire;
 use App\Models\User;
 use App\Services\DossierService;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DemoDataSeeder extends Seeder
 {
@@ -84,10 +85,12 @@ class DemoDataSeeder extends Seeder
         Service::create(['nomService' => 'Soins Primaires', 'idSanitaire' => $csps->idSanitaire]);
         Service::create(['nomService' => 'Santé Maternelle et Infantile', 'idSanitaire' => $csps->idSanitaire]);
 
+        Service::create(['nomService' => 'Soins spécialisés', 'idSanitaire' => $chr->idSanitaire]);
+        Service::create(['nomService' => 'Thérapie', 'idSanitaire' => $chr->idSanitaire]);
         // ─── 3. Utilisateurs ────────────────────────────────────────────
         $adminUser = User::create([
             'nom' => 'OUEDRAOGO', 'prenom' => 'Abdoulaye', 'sexe' => 'M',
-            'telephone' => '70000000', 'email' => 'admin@gmail.com',
+            'telephone' => '70000000', 'email' => 'admin@sante.bf',
             'password' => bcrypt('Admin@2025'), 'role' => 'administrateur', 'statut' => 'actif',
         ]);
         Administrateur::create(['idUser' => $adminUser->idUser]);
@@ -99,13 +102,42 @@ class DemoDataSeeder extends Seeder
         ]);
         $gerant = Gerant::create(['idUser' => $gerantUser->idUser, 'idService' => $medecineGenerale->idService]);
 
-        $prescUser = User::create([
-            'nom' => 'ZOUNGRANA', 'prenom' => 'Ahmed', 'sexe' => 'M',
-            'telephone' => '72000002', 'email' => 'prescripteur@sante.bf',
-            'password' => bcrypt('Presc@2025'), 'role' => 'prescripteur', 'statut' => 'actif',
-        ]);
-        $prescGerant = Gerant::create(['idUser' => $prescUser->idUser, 'idService' => $medecineGenerale->idService]);
-        $prescripteur = Prescripteur::create(['idGerant' => $prescGerant->idGerant, 'specialite' => 'Médecine Générale']);
+        // ─── 3b. Un prescripteur par service ────────────────────────────────
+        $allServices = Service::all();
+        $specialites = [
+            'Médecine Générale' => 'Médecine Générale',
+            'Pédiatrie' => 'Pédiatrie',
+            'Maternité' => 'Gynécologie-Obstétrique',
+            'Urgences' => 'Médecine d\'Urgence',
+            'Chirurgie Générale' => 'Chirurgie Générale',
+            'Cardiologie' => 'Cardiologie',
+            'Soins Primaires' => 'Médecine Générale',
+            'Santé Maternelle et Infantile' => 'Gynécologie-Obstétrique',
+        ];
+
+        $prescripteurUsers = [];
+        $prescripteurIndex = 0;
+        foreach ($allServices as $service) {
+            $specialite = $specialites[$service->nomService] ?? 'Médecine Générale';
+            $prescUser = User::create([
+                'nom' => ['ZOUNGRANA', 'COMPAORÉ', 'TRAORÉ', 'DIALLO', 'OUEDRAOGO', 'KABORÉ', 'SANKARA', 'BARRY', 'ILBOUDO'][$prescripteurIndex] ?? 'USER'.$prescripteurIndex,
+                'prenom' => ['Ahmed', 'Fatima', 'Ibrahim', 'Awa', 'Moussa', 'Rasmata', 'Adama', 'Rokia', 'Benoît'][$prescripteurIndex] ?? 'Prenom'.$prescripteurIndex,
+                'sexe' => $prescripteurIndex % 2 === 0 ? 'M' : 'F',
+                'telephone' => '7200000'.($prescripteurIndex + 2),
+                'email' => 'prescripteur.'.Str::slug($service->nomService, '-').'@sante.bf',
+                'password' => bcrypt('Presc@2025'),
+                'role' => 'prescripteur',
+                'statut' => 'actif',
+            ]);
+            $prescGerant = Gerant::create([
+                'idUser' => $prescUser->idUser,
+                'idService' => $service->idService,
+            ]);
+            Prescripteur::create(['idGerant' => $prescGerant->idGerant, 'specialite' => $specialite]);
+            $prescripteurUsers[] = $prescUser;
+            $prescripteurIndex++;
+        }
+        $prescripteur = $prescripteurUsers[0]->prescripteur;
 
         // ─── 4. Patients burkinabè ───────────────────────────────────────
         $patientsData = [
@@ -246,7 +278,8 @@ class DemoDataSeeder extends Seeder
         $this->command->warn('   ─────────────────────────────────────────────────────');
         $this->command->warn('   Admin        : admin@sante.bf / Admin@2025');
         $this->command->warn('   Gérant       : gerant@sante.bf / Gerant@2025');
-        $this->command->warn('   Prescripteur : prescripteur@sante.bf / Presc@2025');
+        $this->command->warn('   Prescripteur : prescripteur.{slug-service}@sante.bf / Presc@2025');
+        $this->command->warn('                 ex: prescripteur.medecine-generale@sante.bf');
         $this->command->warn('   Patients     : 10 patients (mdp: Patient@2025)');
         $this->command->warn('   ─────────────────────────────────────────────────────');
     }

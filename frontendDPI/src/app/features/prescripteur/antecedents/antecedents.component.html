@@ -1,0 +1,84 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Antécédents médicaux</h1>
+    <p class="page-subtitle">Gérez les antécédents des patients</p>
+  </div>
+</div>
+
+@if (!selectedDossierId) {
+  <!-- Step 1: Search dossier -->
+  <div class="form-card">
+    <div class="form-card-header">
+      <h2>Rechercher un dossier patient</h2>
+      <p>Saisissez un nom ou numéro de dossier</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Recherche</label>
+      <div class="search-container">
+        <input class="form-input" [(ngModel)]="searchQuery"
+               (input)="onSearchInput()" placeholder="Nom, prénom ou n° dossier..."
+               autocomplete="off">
+        @if (searching) {
+          <div class="search-loading"><i class="fas fa-spinner"></i> Recherche...</div>
+        }
+        @if (searchResults.length > 0) {
+          <div class="search-results">
+            @for (d of searchResults; track d.idDossier) {
+              <div class="search-item" (click)="selectDossier(d)">
+                <strong>#{{ d.numeroDossier }}</strong>
+                {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+} @else {
+  <!-- Step 2: Manage antecedents -->
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header">
+      <h3>
+        <i class="fas fa-folder-open"></i>
+        Dossier #{{ selectedDossierNumero }}
+      </h3>
+      <button class="btn btn-outline btn-sm" (click)="resetSearch()">
+        <i class="fas fa-arrow-left"></i> Changer de dossier
+      </button>
+    </div>
+  </div>
+
+  @if (loadingAntecedents) {
+    <div class="loading-state"><i class="fas fa-spinner"></i> Chargement...</div>
+  } @else {
+    <div class="data-table-wrapper">
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Description</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of antecedents; track a.idAntecedent) {
+              <tr>
+                <td><span class="status-badge">{{ typeLabel(a.typeAntecedent) }}</span></td>
+                <td>{{ a.description }}</td>
+                <td>{{ a.dateDeclaration | date:'shortDate' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="empty-state">
+                  <i class="fas fa-notes-medical"></i>
+                  <p>Aucun antécédent enregistré pour ce patient.</p>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+}

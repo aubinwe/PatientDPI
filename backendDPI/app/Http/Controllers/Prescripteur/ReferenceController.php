@@ -16,7 +16,11 @@ class ReferenceController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = Reference::where('idPrescripteur', auth()->user()->prescripteur->idPrescripteur);
+        $query = Reference::where('idPrescripteur', auth()->user()->prescripteur->idPrescripteur)
+            ->with([
+                'dossierPatient.patient.user:idUser,nom,prenom',
+                'consultation',
+            ]);
 
         if ($request->filled('type')) {
             $query->where('type', $request->type);
@@ -39,8 +43,10 @@ class ReferenceController extends Controller
 
     public function show(int $id): JsonResponse
     {
-        $reference = Reference::with(['consultation', 'dossierPatient'])
-            ->findOrFail($id);
+        $reference = Reference::with([
+            'dossierPatient.patient.user:idUser,nom,prenom',
+            'consultation',
+        ])->findOrFail($id);
 
         return response()->json($reference);
     }
@@ -50,7 +56,10 @@ class ReferenceController extends Controller
         $reference = Reference::findOrFail($id);
         $reference->update($request->only(['type', 'niveauUrgence', 'descriptionRef', 'structureDestination', 'statut']));
 
-        return response()->json($reference);
+        return response()->json($reference->load([
+            'dossierPatient.patient.user:idUser,nom,prenom',
+            'consultation',
+        ]));
     }
 
     public function destroy(int $id): JsonResponse

@@ -1,14 +1,15 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { Component, OnInit, inject } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormArray, FormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormArray } from '@angular/forms';
+import { HttpParams } from '@angular/common/http';
 import { ApiService } from '../../../core/services/api.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } from 'rxjs';
 
 @Component({
   selector: 'app-ordonnances',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, DatePipe],
+  imports: [CommonModule, ReactiveFormsModule, DatePipe],
   template: `
     <div class="page-header">
       <div>
@@ -19,6 +20,19 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
         <button class="btn btn-primary" (click)="openForm()">
           <i class="fas fa-plus"></i> Nouvelle ordonnance
         </button>
+      </div>
+    </div>
+
+    <!-- Search bar -->
+    <div class="search-bar" style="margin-bottom: 1rem;">
+      <div class="search-container" style="position: relative; max-width: 400px;">
+        <input type="text" class="form-input" placeholder="Filtrer par n° dossier ou nom patient..."
+               [formControl]="searchControl" (input)="onSearchInput()">
+        @if (searchingList) {
+          <div class="search-loading" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%);">
+            <i class="fas fa-spinner fa-spin"></i>
+          </div>
+        }
       </div>
     </div>
 
@@ -70,25 +84,41 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
         <div class="modal-content" style="max-width: 600px;">
           <h3>Créer une Ordonnance</h3>
           <form [formGroup]="form" (ngSubmit)="onSubmit()">
-            
+
+            <div class="form-group">
+              <label class="form-label">Consultation <span class="required">*</span></label>
+              <select formControlName="idConsultation" class="form-select" (change)="onConsultationChange()">
+                <option [ngValue]="null">Sélectionner une consultation</option>
+                @for (c of consultations; track c.idConsultation) {
+                  <option [ngValue]="c.idConsultation">{{ c.dateConsultation }} - {{ c.patient_nom }} {{ c.patient_prenom }}</option>
+                }
+              </select>
+            </div>
+
             <div class="form-group">
               <label class="form-label">Dossier Patient</label>
               <div class="search-input-wrapper">
                 <input type="text" class="form-input" 
-                       placeholder="Rechercher par numéro de dossier..." 
-                       [(ngModel)]="dossierSearchQuery" 
-                       [ngModelOptions]="{standalone: true}" 
-                       (input)="onDossierSearchInput()">
-                <div *ngIf="dossierSearching" class="search-loading"><i class="fas fa-spinner fa-spin"></i></div>
+                       placeholder="Rechercher par numéro de dossier ou nom..." 
+                       [formControl]="dossierSearchControl">
+                @if (dossierSearching) {
+                  <div class="search-loading"><i class="fas fa-spinner fa-spin"></i></div>
+                }
               </div>
-              <div *ngIf="dossierSearchResults.length > 0" class="search-results">
-                <div *ngFor="let d of dossierSearchResults" class="search-result-item" (click)="selectDossier(d)">
-                  <strong>#{{ d.numeroDossier }}</strong> - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+              @if (dossierSearchResults.length > 0) {
+                <div class="search-results">
+                  @for (d of dossierSearchResults; track d.idDossier) {
+                    <div class="search-result-item" (click)="selectDossier(d)">
+                      <strong>#{{ d.numeroDossier }}</strong> - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+                    </div>
+                  }
                 </div>
-              </div>
-              <div *ngIf="selectedDossierLabel" class="selected-item mt-2 text-green">
-                <i class="fas fa-check-circle"></i> Sélectionné : {{ selectedDossierLabel }}
-              </div>
+              }
+              @if (selectedDossierLabel) {
+                <div class="selected-item mt-2 text-green">
+                  <i class="fas fa-check-circle"></i> Sélectionné : {{ selectedDossierLabel }}
+                </div>
+              }
             </div>
 
             <div class="form-group">
@@ -128,6 +158,10 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
                     <label class="form-label text-sm">Durée (ex: 5 jours)</label>
                     <input type="text" formControlName="duree" class="form-input form-input-sm" required>
                   </div>
+                  <div>
+                    <label class="form-label text-sm">Fréquence (ex: 3 fois/jour)</label>
+                    <input type="text" formControlName="frequence" class="form-input form-input-sm" required>
+                  </div>
                 </div>
               }
             </div>
@@ -162,23 +196,28 @@ export class OrdonnancesComponent implements OnInit {
   private api = inject(ApiService);
   private fb = inject(FormBuilder);
   private notification = inject(NotificationService);
-  private readonly searchSubject = new Subject<string>();
+  private readonly listSearchSubject = new Subject<string>();
 
   loading = true;
+  searchingList = false;
   showForm = false;
   submitting = false;
   ordonnances: any[] = [];
 
+  searchControl = this.fb.control('');
+
   form: FormGroup = this.fb.group({
     idDossier: [null as number | null, Validators.required],
+    idConsultation: [null as number | null, Validators.required],
     notes: [''],
     lignes: this.fb.array([])
   });
 
-  dossierSearchQuery = '';
+  dossierSearchControl = this.fb.control('');
   dossierSearchResults: any[] = [];
   dossierSearching = false;
   selectedDossierLabel = '';
+  consultations: any[] = [];
 
   get lignes() {
     return this.form.get('lignes') as FormArray;
@@ -186,28 +225,79 @@ export class OrdonnancesComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadOrdonnances();
+    this.loadConsultations();
 
-    this.searchSubject.pipe(
+    this.dossierSearchControl.valueChanges.pipe(
       debounceTime(300),
       distinctUntilChanged(),
       switchMap(q => {
-        if (q.length < 2) {
+        if (!q || q.length < 2) {
           this.dossierSearchResults = [];
-          return [];
+          return of({ data: [] as any[] });
         }
         this.dossierSearching = true;
-        return this.api.get<{ data: any[] }>(`gerant/dossiers/search?q=${q}`);
+        return this.api.get<{ data: any[] }>(`gerant/dossiers/search?q=${q}`).pipe(
+          finalize(() => { this.dossierSearching = false; })
+        );
       })
     ).subscribe({
-      next: (res) => {
-        this.dossierSearchResults = res.data ?? [];
-        this.dossierSearching = false;
-      },
-      error: () => {
-        this.dossierSearchResults = [];
-        this.dossierSearching = false;
-      }
+      next: (res) => { this.dossierSearchResults = res.data ?? []; },
+      error: () => { this.dossierSearchResults = []; }
     });
+
+    this.listSearchSubject.pipe(
+      debounceTime(300),
+      distinctUntilChanged(),
+      switchMap(q => {
+        this.searchingList = true;
+        const params = q.length >= 2 ? new HttpParams().set('search', q) : undefined;
+        return this.api.getList<any>('prescripteur/ordonnances', params, (r: any) => {
+          const dossier = r['dossierPatient'];
+          const user = dossier?.patient?.user;
+          const prescripteur = r['prescripteur']?.user;
+          return {
+            id: r['idOrdonnance'],
+            date: r['datePrescription'] || r['created_at'],
+            patient_nom: user?.nom || '',
+            patient_prenom: user?.prenom || '',
+            prescripteur_nom: prescripteur ? `${prescripteur.prenom} ${prescripteur.nom}` : '',
+            lignesCount: Array.isArray(r['lignes']) ? r['lignes'].length : 0
+          };
+        });
+      })
+    ).subscribe({
+      next: (res) => { this.ordonnances = res; this.searchingList = false; this.loading = false; },
+      error: () => { this.searchingList = false; this.loading = false; },
+    });
+  }
+
+  onSearchInput(): void {
+    this.listSearchSubject.next(this.searchControl.value ?? '');
+  }
+
+  loadConsultations(): void {
+    this.api.getList<any>('prescripteur/consultations', undefined, (r: any) => {
+      const dossier = r['dossierPatient'];
+      const user = dossier?.patient?.user;
+      return {
+        idConsultation: r['idConsultation'],
+        dateConsultation: r['dateConsultation'] || '',
+        patient_nom: user?.nom || '',
+        patient_prenom: user?.prenom || '',
+        idDossier: dossier?.idDossier,
+      };
+    }).subscribe({
+      next: (res) => { this.consultations = res; },
+      error: () => {},
+    });
+  }
+
+  onConsultationChange(): void {
+    const selected = this.consultations.find(c => c.idConsultation === this.form.value.idConsultation);
+    if (selected?.idDossier) {
+      this.form.patchValue({ idDossier: selected.idDossier });
+      this.selectedDossierLabel = `#${selected.patient_nom} ${selected.patient_prenom}`;
+    }
   }
 
   loadOrdonnances(): void {
@@ -230,16 +320,10 @@ export class OrdonnancesComponent implements OnInit {
     });
   }
 
-  onDossierSearchInput(): void {
-    this.form.patchValue({ idDossier: null });
-    this.selectedDossierLabel = '';
-    this.searchSubject.next(this.dossierSearchQuery);
-  }
-
   selectDossier(d: any): void {
     this.form.patchValue({ idDossier: d.idDossier });
     this.selectedDossierLabel = `#${d.numeroDossier} - ${d.patient.user.nom} ${d.patient.user.prenom}`;
-    this.dossierSearchQuery = '';
+    this.dossierSearchControl.setValue('', { emitEvent: false });
     this.dossierSearchResults = [];
   }
 
@@ -247,7 +331,7 @@ export class OrdonnancesComponent implements OnInit {
     this.form.reset();
     this.lignes.clear();
     this.addLigne();
-    this.dossierSearchQuery = '';
+    this.dossierSearchControl.setValue('');
     this.dossierSearchResults = [];
     this.selectedDossierLabel = '';
     this.showForm = true;
@@ -262,7 +346,8 @@ export class OrdonnancesComponent implements OnInit {
     this.lignes.push(this.fb.group({
       medicament: ['', Validators.required],
       posologie: ['', Validators.required],
-      duree: ['', Validators.required]
+      duree: ['', Validators.required],
+      frequence: ['', Validators.required],
     }));
   }
 
@@ -280,7 +365,8 @@ export class OrdonnancesComponent implements OnInit {
         this.closeForm();
         this.loadOrdonnances();
       },
-      error: () => {
+      error: (err) => {
+        this.notification.error('Erreur', err.error?.message || 'Erreur lors de la création de l\'ordonnance');
         this.submitting = false;
       }
     });

@@ -45,7 +45,7 @@ class AuthController extends Controller
                 'dateNaissance' => $request->dateNaissance ?? now(),
             ]),
             'gerant' => Gerant::create(['idUser' => $user->idUser]),
-            'prescripteur' => $this->createPrescripteur($user),
+            'prescripteur' => $this->createPrescripteur($user, $request->specialite, $request->idService),
             'administrateur' => Administrateur::create(['idUser' => $user->idUser]),
             default => null,
         };
@@ -173,16 +173,17 @@ class AuthController extends Controller
             : response()->json(['message' => 'Token invalide ou expiré.'], 400);
     }
 
-    private function createPrescripteur(User $user): void
+    private function createPrescripteur(User $user, ?string $specialite = null, ?int $idService = null): void
     {
         $gerant = Gerant::create([
             'idUser' => $user->idUser,
+            'idService' => $idService,
             'matricule' => 'PRS-'.str_pad((string) $user->idUser, 5, '0', STR_PAD_LEFT),
         ]);
 
         Prescripteur::create([
             'idGerant' => $gerant->idGerant,
-            'specialite' => 'Médecine générale',
+            'specialite' => $specialite ?? 'Médecine générale',
         ]);
     }
 }

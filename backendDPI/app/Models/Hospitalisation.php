@@ -21,6 +21,11 @@ class Hospitalisation extends Model
         'statutHospi',
         'chambre',
         'lit',
+        'modeEntree',
+        'dateEntreePrevue',
+        'dateSortiePrevue',
+        'dateSortieReelle',
+        'modeSortie',
     ];
 
     protected $casts = [

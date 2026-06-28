@@ -15,8 +15,10 @@
           <th>Nom</th>
           <th>Prénom</th>
           <th>Service</th>
-          <th>Date affectation</th>
+          <th>Prescripteur</th>
           <th>Statut</th>
+          <th>Date affectation</th>
+          <th *ngIf="isPrescripteur">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -24,8 +26,24 @@
           <td>{{ p.nom }}</td>
           <td>{{ p.prenom }}</td>
           <td>{{ p.service }}</td>
+          <td>{{ p.prescripteur }}</td>
+          <td>
+            <span class="badge" [ngClass]="{'badge-success': p.statut === 'en_cours', 'badge-secondary': p.statut === 'termine'}">
+              {{ p.statut === 'en_cours' ? 'En cours' : 'Terminé' }}
+            </span>
+          </td>
           <td>{{ p.date_affectation }}</td>
-          <td><span class="status-badge" [ngClass]="'status-' + p.statut">{{ p.statut }}</span></td>
+          <td *ngIf="isPrescripteur" class="actions-cell">
+            <button class="btn-icon" title="Hospitaliser" (click)="openQuickAction('hospitalisation', p)">
+              <i class="fas fa-bed"></i>
+            </button>
+            <button class="btn-icon" title="Mettre en observation" (click)="openQuickAction('observation', p)">
+              <i class="fas fa-eye"></i>
+            </button>
+            <button class="btn-icon" title="Référencer" (click)="openQuickAction('reference', p)">
+              <i class="fas fa-share"></i>
+            </button>
+          </td>
         </tr>
       </tbody>
     </table>
@@ -33,6 +51,7 @@
   </div>
 </div>
 
+<!-- Affectation modal -->
 <div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
   <div class="modal-content" (click)="$event.stopPropagation()">
     <h3>Affecter un patient</h3>
@@ -52,10 +71,18 @@
       </div>
       <div class="form-group">
         <label class="form-label" for="idService">Service <span class="required">*</span></label>
-        <select class="form-select" id="idService" formControlName="idService">
+        <select class="form-select" id="idService" formControlName="idService" (change)="onServiceChange()">
           <option [ngValue]="null">Sélectionner un service</option>
           <option *ngFor="let s of services" [ngValue]="s.id">{{ s.nom }}</option>
         </select>
+      </div>
+      <div class="form-group" *ngIf="form.value.idService">
+        <label class="form-label" for="idPrescripteur">Prescripteur <span class="required">*</span></label>
+        <select class="form-select" id="idPrescripteur" formControlName="idPrescripteur">
+          <option [ngValue]="null">Sélectionner un prescripteur</option>
+          <option *ngFor="let p of prescripteurs" [ngValue]="p.idPrescripteur">{{ p.prenom }} {{ p.nom }} — {{ p.specialite }}</option>
+        </select>
+        <div *ngIf="form.value.idService && prescripteurs.length === 0" class="form-hint">Aucun prescripteur dans ce service</div>
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -76,7 +103,110 @@
       </div>
       <div class="form-actions">
         <button type="button" class="btn btn-outline" (click)="closeForm()">Annuler</button>
-        <button type="submit" class="btn btn-primary" [disabled]="submitting">Affecter</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitting || !form.value.idPrescripteur">Affecter</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Quick action: Hospitalisation -->
+<div class="modal-overlay" *ngIf="quickAction === 'hospitalisation'" (click)="closeQuickAction()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Hospitaliser — {{ quickActionPatient?.nom }} {{ quickActionPatient?.prenom }}</h3>
+    <form [formGroup]="hospitalisationForm" (ngSubmit)="submitQuickAction()">
+      <div class="form-group">
+        <label class="form-label" for="hospi-motif">Motif <span class="required">*</span></label>
+        <textarea class="form-textarea" id="hospi-motif" formControlName="motif" placeholder="Motif de l'hospitalisation (min. 10 caractères)..." rows="3"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="hospi-chambre">Chambre</label>
+          <input class="form-input" id="hospi-chambre" formControlName="chambre" placeholder="Ex: A102" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="hospi-lit">Lit</label>
+          <input class="form-input" id="hospi-lit" formControlName="lit" placeholder="Ex: 3" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="hospi-mode">Mode d'entrée</label>
+        <select class="form-select" id="hospi-mode" formControlName="modeEntree">
+          <option value="programmée">Programmée</option>
+          <option value="urgence">Urgence</option>
+          <option value="transfert">Transfert</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="closeQuickAction()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="quickActionSubmitting || hospitalisationForm.invalid">Hospitaliser</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Quick action: Observation -->
+<div class="modal-overlay" *ngIf="quickAction === 'observation'" (click)="closeQuickAction()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Mise en observation — {{ quickActionPatient?.nom }} {{ quickActionPatient?.prenom }}</h3>
+    <form [formGroup]="observationForm" (ngSubmit)="submitQuickAction()">
+      <div class="form-group">
+        <label class="form-label" for="obs-motif">Motif <span class="required">*</span></label>
+        <textarea class="form-textarea" id="obs-motif" formControlName="motif" placeholder="Motif de l'observation (min. 10 caractères)..." rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="obs-duree">Durée (heures) <span class="required">*</span></label>
+        <input type="number" class="form-input" id="obs-duree" formControlName="dureeObservation" min="1" max="72" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="obs-signes">Signes vitaux</label>
+        <textarea class="form-textarea" id="obs-signes" formControlName="signesVitaux" placeholder="Signes vitaux (optionnel, JSON)..." rows="2"></textarea>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="closeQuickAction()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="quickActionSubmitting || observationForm.invalid">Observer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Quick action: Reference -->
+<div class="modal-overlay" *ngIf="quickAction === 'reference'" (click)="closeQuickAction()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Référencer — {{ quickActionPatient?.nom }} {{ quickActionPatient?.prenom }}</h3>
+    <form [formGroup]="referenceForm" (ngSubmit)="submitQuickAction()">
+      <div class="form-group">
+        <label class="form-label" for="ref-urgence">Niveau d'urgence <span class="required">*</span></label>
+        <select class="form-select" id="ref-urgence" formControlName="niveauUrgence">
+          <option value="">Sélectionner</option>
+          <option value="faible">Faible</option>
+          <option value="moyen">Moyen</option>
+          <option value="eleve">Élevé</option>
+          <option value="critique">Critique</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ref-description">Description <span class="required">*</span></label>
+        <textarea class="form-textarea" id="ref-description" formControlName="descriptionRef" placeholder="Description de la référence..." rows="3"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="ref-depart">Structure départ <span class="required">*</span></label>
+          <select class="form-select" id="ref-depart" formControlName="structureDepart">
+            <option value="">Sélectionner</option>
+            <option *ngFor="let s of structures" [value]="s.nomSanitaire">{{ s.nomSanitaire }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="ref-dest">Structure destination <span class="required">*</span></label>
+          <select class="form-select" id="ref-dest" formControlName="structureDestination">
+            <option value="">Sélectionner</option>
+            <option *ngFor="let s of structures" [value]="s.nomSanitaire">{{ s.nomSanitaire }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="closeQuickAction()">Annuler</button>
+        <button type="submit" class="btn btn-primary" [disabled]="quickActionSubmitting || referenceForm.invalid">Référencer</button>
       </div>
     </form>
   </div>

@@ -10,15 +10,27 @@ use App\Models\Ordonnance;
 use App\Models\Sequence;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class OrdonnanceController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $ordonnances = Ordonnance::where('idPrescripteur', auth()->user()->prescripteur->idPrescripteur)
-            ->with('dossierPatient.patient.user:idUser,nom,prenom', 'lignes')
-            ->orderBy('created_at', 'desc')
-            ->paginate(15);
+        $query = Ordonnance::where('idPrescripteur', auth()->user()->prescripteur->idPrescripteur)
+            ->with('dossierPatient.patient.user:idUser,nom,prenom', 'lignes');
+
+        if ($request->filled('search')) {
+            $search = $request->input('search');
+            $query->whereHas('dossierPatient', function ($q) use ($search): void {
+                $q->where('numeroDossier', 'like', "%{$search}%")
+                    ->orWhereHas('patient.user', function ($q2) use ($search): void {
+                        $q2->where('nom', 'like', "%{$search}%")
+                            ->orWhere('prenom', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        $ordonnances = $query->orderBy('created_at', 'desc')->paginate(15);
 
         return response()->json([
             'data' => $ordonnances->items(),
@@ -50,23 +62,27 @@ class OrdonnanceController extends Controller
             'lignes.*.instructions' => ['nullable', 'string'],
         ]);
 
-        $ordonnance = Ordonnance::create([
-            'idConsultation' => $validated['idConsultation'],
-            'idPrescripteur' => auth()->user()->prescripteur->idPrescripteur,
-            'idDossier' => $validated['idDossier'],
-            'numeroOrdonnance' => Sequence::prochain('ORD'),
-            'valeur' => $validated['valeur'] ?? null,
-            'instructions' => $validated['instructions'] ?? null,
-            'datePrescription' => now(),
-            'dateValidite' => $validated['dateValidite'] ?? null,
-        ]);
-
-        foreach ($validated['lignes'] as $ligne) {
-            LigneOrdonnance::create([
-                'idOrdonnance' => $ordonnance->idOrdonnance,
-                ...$ligne,
+        $ordonnance = DB::transaction(function () use ($validated): Ordonnance {
+            $ordonnance = Ordonnance::create([
+                'idConsultation' => $validated['idConsultation'],
+                'idPrescripteur' => auth()->user()->prescripteur->idPrescripteur,
+                'idDossier' => $validated['idDossier'],
+                'numeroOrdonnance' => Sequence::prochain('ORD'),
+                'valeur' => $validated['valeur'] ?? null,
+                'instructions' => $validated['instructions'] ?? null,
+                'datePrescription' => now(),
+                'dateValidite' => $validated['dateValidite'] ?? null,
             ]);
-        }
+
+            foreach ($validated['lignes'] as $ligne) {
+                LigneOrdonnance::create([
+                    'idOrdonnance' => $ordonnance->idOrdonnance,
+                    ...$ligne,
+                ]);
+            }
+
+            return $ordonnance;
+        });
 
         $ordonnance->load('lignes');
 

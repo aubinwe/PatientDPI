@@ -1,8 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Subject, debounceTime, distinctUntilChanged, switchMap } from 'rxjs';
+import { debounceTime, distinctUntilChanged, switchMap, of, finalize } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { NotificationService } from '../../../core/services/notification.service';
 
@@ -13,6 +12,7 @@ interface Consultation {
   patient_prenom: string;
   symptomes: string;
   diagnostic: string;
+  numeroDossier?: string;
 }
 
 interface DossierResult {
@@ -32,13 +32,14 @@ const mapConsultation = (r: Record<string, unknown>): Consultation => {
     patient_prenom: String(user?.['prenom'] ?? ''),
     symptomes: String(r['symptome'] ?? ''),
     diagnostic: String(r['diagnostic'] ?? ''),
+    numeroDossier: String(dossier?.['numeroDossier'] ?? ''),
   };
 };
 
 @Component({
   selector: 'app-consultation',
   standalone: true,
-  imports: [CommonModule, RouterLink, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule],
   templateUrl: './consultation.component.html',
   styleUrl: './consultation.component.css'
 })
@@ -46,14 +47,15 @@ export class ConsultationComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly fb = inject(FormBuilder);
   private readonly notification = inject(NotificationService);
-  private readonly searchSubject = new Subject<string>();
 
   protected loading = true;
   protected error = false;
   protected consultations: Consultation[] = [];
   protected showForm = false;
+  protected showDetail = false;
   protected formMode: 'create' | 'edit' = 'create';
   protected selectedItem: Consultation | null = null;
+  protected detailItem: Consultation | null = null;
   protected submitting = false;
 
   protected form = this.fb.group({
@@ -63,46 +65,36 @@ export class ConsultationComponent implements OnInit {
     diagnostic: [''],
   });
 
-  protected dossierSearchQuery = '';
   protected dossierSearchResults: DossierResult[] = [];
   protected dossierSearching = false;
   protected selectedDossierLabel = '';
+  protected dossierSearchControl = this.fb.control('');
 
   ngOnInit(): void {
     this.loadConsultations();
-    this.searchSubject.pipe(
+    this.dossierSearchControl.valueChanges.pipe(
       debounceTime(300),
       distinctUntilChanged(),
       switchMap(q => {
-        if (q.length < 2) {
+        if (!q || q.length < 2) {
           this.dossierSearchResults = [];
-          return [];
+          return of({ data: [] as DossierResult[] });
         }
         this.dossierSearching = true;
-        return this.apiService.get<{ data: DossierResult[] }>(`gerant/dossiers/search?q=${q}`);
+        return this.apiService.get<{ data: DossierResult[] }>(`gerant/dossiers/search?q=${q}`).pipe(
+          finalize(() => { this.dossierSearching = false; })
+        );
       })
     ).subscribe({
-      next: (res) => {
-        this.dossierSearchResults = res.data ?? [];
-        this.dossierSearching = false;
-      },
-      error: () => {
-        this.dossierSearchResults = [];
-        this.dossierSearching = false;
-      }
+      next: (res) => { this.dossierSearchResults = res.data ?? []; },
+      error: () => { this.dossierSearchResults = []; }
     });
-  }
-
-  onDossierSearchInput(): void {
-    this.form.patchValue({ idDossier: null });
-    this.selectedDossierLabel = '';
-    this.searchSubject.next(this.dossierSearchQuery);
   }
 
   selectDossier(d: DossierResult): void {
     this.form.patchValue({ idDossier: d.idDossier });
     this.selectedDossierLabel = `#${d.numeroDossier} - ${d.patient.user.nom} ${d.patient.user.prenom}`;
-    this.dossierSearchQuery = '';
+    this.dossierSearchControl.setValue('', { emitEvent: false });
     this.dossierSearchResults = [];
   }
 
@@ -123,7 +115,6 @@ export class ConsultationComponent implements OnInit {
     this.formMode = 'create';
     this.selectedItem = null;
     this.form.reset({ idDossier: null, symptome: '', ordonnance: '', diagnostic: '' });
-    this.dossierSearchQuery = '';
     this.dossierSearchResults = [];
     this.selectedDossierLabel = '';
     this.showForm = true;
@@ -138,6 +129,16 @@ export class ConsultationComponent implements OnInit {
       diagnostic: c.diagnostic,
     });
     this.showForm = true;
+  }
+
+  protected openDetail(c: Consultation): void {
+    this.detailItem = c;
+    this.showDetail = true;
+  }
+
+  protected closeDetail(): void {
+    this.showDetail = false;
+    this.detailItem = null;
   }
 
   protected closeForm(): void {

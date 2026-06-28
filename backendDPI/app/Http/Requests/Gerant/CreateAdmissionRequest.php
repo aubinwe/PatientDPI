@@ -20,6 +20,7 @@ class CreateAdmissionRequest extends FormRequest
     {
         return [
             'idPatient' => ['required', 'exists:patients,idPatient'],
+            'idPrescripteur' => ['nullable', 'exists:prescripteurs,idPrescripteur'],
             'motif' => ['required', 'string'],
             'dateAdmission' => ['nullable', 'date'],
             'typeAdmission' => ['nullable', 'in:urgence,programme,pas_urgence'],

@@ -14,15 +14,15 @@ interface ReferenceRecue {
 }
 
 const mapReferenceRecue = (r: Record<string, unknown>): ReferenceRecue => {
-  const dossier = r['dossier_patient'] as Record<string, unknown> | undefined;
+  const dossier = r['dossierPatient'] as Record<string, unknown> | undefined;
   const patient = dossier?.['patient'] as Record<string, unknown> | undefined;
   const user = patient?.['user'] as Record<string, unknown> | undefined;
   return {
-    id: r['id_reference'] as number ?? r['idReference'] as number,
-    structure_depart: r['structure_depart'] as string ?? r['structureDepart'] as string ?? '',
-    patient_nom: user?.['nom'] as string ?? '',
-    patient_prenom: user?.['prenom'] as string ?? '',
-    urgence: r['niveau_urgence'] as string ?? r['niveauUrgence'] as string ?? '',
+    id: r['idReference'] as number ?? r['id_reference'] as number,
+    structure_depart: r['structureDepart'] as string ?? r['structure_depart'] as string ?? '',
+    patient_nom: String(user?.['nom'] ?? ''),
+    patient_prenom: String(user?.['prenom'] ?? ''),
+    urgence: r['niveauUrgence'] as string ?? r['niveau_urgence'] as string ?? '',
     statut: r['statut'] as string ?? '',
   };
 };

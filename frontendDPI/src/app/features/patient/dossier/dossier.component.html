@@ -1,36 +1,45 @@
 <h2 class="page-title">Mon Dossier Médical</h2>
 
-<div *ngIf="loading" class="loading-state">Chargement du dossier...</div>
+<div *ngIf="loading" class="loading-state">
+  <i class="fas fa-spinner"></i> Chargement du dossier...
+</div>
 
-<div *ngIf="error" class="error-state">Erreur lors du chargement du dossier.</div>
+<div *ngIf="error" class="error-state">
+  <i class="fas fa-exclamation-triangle"></i>
+  <p>Erreur lors du chargement du dossier.</p>
+</div>
 
 <div *ngIf="dossier && !loading" class="dossier-container">
   <section class="dossier-section">
     <h3 class="section-title">Informations Personnelles</h3>
     <div class="section-content">
       <div class="info-row">
-        <span class="info-label">Nom</span>
-        <span class="info-value">{{ dossier.informations_personnelles.nom }}</span>
+        <span class="info-label">N° Dossier</span>
+        <span class="info-value">{{ dossier.numeroDossier }}</span>
       </div>
       <div class="info-row">
-        <span class="info-label">Prénom</span>
-        <span class="info-value">{{ dossier.informations_personnelles.prenom }}</span>
-      </div>
-      <div class="info-row">
-        <span class="info-label">Date de naissance</span>
-        <span class="info-value">{{ dossier.informations_personnelles.date_naissance }}</span>
+        <span class="info-label">Nom complet</span>
+        <span class="info-value">{{ dossier.patient.prenom }} {{ dossier.patient.nom }}</span>
       </div>
       <div class="info-row">
         <span class="info-label">Sexe</span>
-        <span class="info-value">{{ dossier.informations_personnelles.sexe }}</span>
+        <span class="info-value">{{ dossier.patient.sexe === 'M' ? 'Masculin' : 'Féminin' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Date de naissance</span>
+        <span class="info-value">{{ dossier.patient.dateNaissance || '—' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Lieu de naissance</span>
+        <span class="info-value">{{ dossier.patient.lieuNaissance || '—' }}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Groupe sanguin</span>
+        <span class="info-value">{{ dossier.patient.groupeSanguin || '—' }}</span>
       </div>
       <div class="info-row">
         <span class="info-label">Téléphone</span>
-        <span class="info-value">{{ dossier.informations_personnelles.telephone }}</span>
-      </div>
-      <div class="info-row">
-        <span class="info-label">Adresse</span>
-        <span class="info-value">{{ dossier.informations_personnelles.adresse }}</span>
+        <span class="info-value">{{ dossier.patient.telephone }}</span>
       </div>
     </div>
   </section>
@@ -43,14 +52,14 @@
           <tr>
             <th>Type</th>
             <th>Description</th>
-            <th>Date</th>
+            <th>Date de déclaration</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let ant of dossier.antecedents">
-            <td>{{ ant.type }}</td>
+            <td>{{ ant.typeAntecedent }}</td>
             <td>{{ ant.description }}</td>
-            <td>{{ ant.date }}</td>
+            <td>{{ ant.dateDeclaration || '—' }}</td>
           </tr>
         </tbody>
       </table>
@@ -65,17 +74,15 @@
         <thead>
           <tr>
             <th>Date</th>
-            <th>Motif</th>
+            <th>Symptômes</th>
             <th>Diagnostic</th>
-            <th>Médecin</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let cons of dossier.consultations">
-            <td>{{ cons.date }}</td>
-            <td>{{ cons.motif }}</td>
-            <td>{{ cons.diagnostic }}</td>
-            <td>{{ cons.medecin }}</td>
+            <td>{{ cons.dateConsultation }}</td>
+            <td>{{ cons.symptome }}</td>
+            <td>{{ cons.diagnostic || '—' }}</td>
           </tr>
         </tbody>
       </table>

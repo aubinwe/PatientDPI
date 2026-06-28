@@ -11,6 +11,7 @@ use App\Models\ActeMedical;
 use App\Models\DossierPatient;
 use App\Models\Hospitalisation;
 use App\Models\Prescripteur;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,6 +25,8 @@ class AdmissionController extends Controller
             $query->where('idService', $idService);
         })->with([
             'acteMedical.dossierPatient.patient.user:idUser,nom,prenom',
+            'acteMedical.prescripteur.gerant.service:idService,nomService',
+            'acteMedical.prescripteur.gerant.user:idUser,nom,prenom',
         ])->paginate(15);
 
         return response()->json([
@@ -50,14 +53,18 @@ class AdmissionController extends Controller
         if ($user->prescripteur !== null) {
             $idPrescripteur = $user->prescripteur->idPrescripteur;
         } else {
-            $idService = $user->gerant->idService;
-            $prescripteur = Prescripteur::whereHas('gerant', fn ($q) => $q->where('idService', $idService))->first();
+            $idPrescripteur = $request->idPrescripteur;
 
-            if ($prescripteur === null) {
-                return response()->json(['message' => 'Aucun prescripteur trouvé dans ce service.'], 400);
+            if ($idPrescripteur === null) {
+                $idService = $user->gerant->idService;
+                $prescripteur = Prescripteur::whereHas('gerant', fn ($q) => $q->where('idService', $idService))->first();
+
+                if ($prescripteur === null) {
+                    return response()->json(['message' => 'Aucun prescripteur trouvé dans ce service.'], 400);
+                }
+
+                $idPrescripteur = $prescripteur->idPrescripteur;
             }
-
-            $idPrescripteur = $prescripteur->idPrescripteur;
         }
 
         $dossier = DossierPatient::where('idPatient', $request->idPatient)->firstOrFail();
@@ -65,20 +72,20 @@ class AdmissionController extends Controller
         $acteMedical = ActeMedical::create([
             'idDossier' => $dossier->idDossier,
             'idPrescripteur' => $idPrescripteur,
-            'dateDebut' => $request->dateAdmission ? \Carbon\Carbon::parse($request->dateAdmission) : now(),
+            'dateDebut' => $request->dateAdmission ? Carbon::parse($request->dateAdmission) : now(),
             'motif' => $request->motif,
             'type_acte' => 'hospitalisation',
         ]);
 
         $hospitalisation = Hospitalisation::create([
             'idActe' => $acteMedical->idActe,
-            'dateAdmission' => $request->dateAdmission ? \Carbon\Carbon::parse($request->dateAdmission) : now(),
+            'dateAdmission' => $request->dateAdmission ? Carbon::parse($request->dateAdmission) : now(),
             'typeAdmission' => $request->typeAdmission ?? 'programme',
             'statutHospi' => 'en_cours',
         ]);
 
         return response()->json([
-            'data' => new HospitalisationResource($hospitalisation->load('acteMedical')),
+            'data' => new HospitalisationResource($hospitalisation->load('acteMedical.dossierPatient.patient.user:idUser,nom,prenom')),
             'message' => 'Admission créée avec succès.',
         ], 201);
     }
@@ -87,6 +94,9 @@ class AdmissionController extends Controller
     {
         $hospitalisation = Hospitalisation::with([
             'acteMedical.dossierPatient.patient.user:idUser,nom,prenom',
+            'acteMedical.prescripteur.gerant.service:idService,nomService',
+            'acteMedical.prescripteur.gerant.user:idUser,nom,prenom',
+            'acteMedical.prescripteur:idPrescripteur,specialite,idGerant',
         ])->findOrFail($id);
 
         return response()->json([
@@ -102,14 +112,18 @@ class AdmissionController extends Controller
             'statutHospi' => ['sometimes', 'in:en_cours,terminee,transferee,decede'],
             'chambre' => ['sometimes', 'nullable', 'string'],
             'lit' => ['sometimes', 'nullable', 'string'],
-            'modeSortie' => ['sometimes', 'nullable', 'string'],
-            'dateSortieReelle' => ['sometimes', 'nullable', 'date'],
+            'typeAdmission' => ['sometimes', 'nullable', 'in:urgence,programme,pas_urgence'],
+            'dateAdmission' => ['sometimes', 'nullable', 'date'],
         ]);
 
         $hospitalisation->update($validated);
 
         return response()->json([
-            'data' => new HospitalisationResource($hospitalisation->load('acteMedical')),
+            'data' => new HospitalisationResource($hospitalisation->load([
+                'acteMedical.dossierPatient.patient.user:idUser,nom,prenom',
+                'acteMedical.prescripteur.gerant.service:idService,nomService',
+                'acteMedical.prescripteur.gerant.user:idUser,nom,prenom',
+            ])),
             'message' => 'Admission mise à jour.',
         ]);
     }

@@ -29,7 +29,7 @@
           <td><span class="status-badge" [class]="'status-' + r.statut">{{ r.statut }}</span></td>
           <td>
             <div class="action-btns">
-              <button class="action-btn action-btn-view">Détails</button>
+              <button (click)="openDetail(r)" class="action-btn action-btn-view">Détails</button>
               <button (click)="openEditForm(r)" class="action-btn action-btn-edit">Modifier</button>
               <button (click)="confirmDelete(r)" class="action-btn action-btn-delete">Supprimer</button>
             </div>
@@ -47,10 +47,28 @@
     <form [formGroup]="form" (ngSubmit)="onSubmit()">
       <div class="form-group" *ngIf="formMode === 'create'">
         <label class="form-label">Consultation</label>
-        <select formControlName="idConsultation" class="form-input">
+        <select formControlName="idConsultation" class="form-input" (change)="onConsultationChange()">
           <option [ngValue]="null">Sélectionner une consultation</option>
           <option *ngFor="let c of consultations" [ngValue]="c.idConsultation">{{ c.dateConsultation }} - {{ c.patient_nom }} {{ c.patient_prenom }}</option>
         </select>
+      </div>
+      <div class="form-group" *ngIf="formMode === 'create'">
+        <label class="form-label">Dossier Patient</label>
+        <div class="search-container">
+          <input class="form-input" [formControl]="dossierSearchControl"
+                 placeholder="Rechercher un dossier (nom, n° dossier)..." autocomplete="off" />
+          <div *ngIf="dossierSearching" class="search-loading"><i class="fas fa-spinner"></i> Recherche...</div>
+          <div *ngIf="dossierSearchControl.value && dossierSearchControl.value.length >= 2 && dossierSearchResults.length > 0" class="search-results">
+            <div *ngFor="let d of dossierSearchResults" class="search-item" (click)="selectDossier(d)">
+              #{{ d.numeroDossier }} - {{ d.patient.user.nom }} {{ d.patient.user.prenom }}
+            </div>
+          </div>
+        </div>
+        @if (selectedDossierLabel) {
+          <div class="text-green" style="margin-top:4px;font-size:13px;">
+            <i class="fas fa-check-circle"></i> Sélectionné : {{ selectedDossierLabel }}
+          </div>
+        }
       </div>
       <div class="form-group">
         <label class="form-label">Niveau d'urgence</label>
@@ -87,5 +105,24 @@
         </button>
       </div>
     </form>
+  </div>
+</div>
+
+<div *ngIf="showDetail && detailItem" class="modal-overlay" (click)="closeDetail()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <h3>Détails de la référence</h3>
+    <div class="detail-grid">
+      <div class="detail-row"><strong>N° Référence :</strong> {{ detailItem.numeroReference }}</div>
+      <div class="detail-row"><strong>Patient :</strong> {{ detailItem.patient_nom }} {{ detailItem.patient_prenom }}</div>
+      <div class="detail-row"><strong>N° Dossier :</strong> {{ detailItem.numeroDossier }}</div>
+      <div class="detail-row"><strong>Structure départ :</strong> {{ detailItem.structure_depart }}</div>
+      <div class="detail-row"><strong>Structure destination :</strong> {{ detailItem.structure_destination }}</div>
+      <div class="detail-row"><strong>Urgence :</strong> {{ detailItem.urgence }}</div>
+      <div class="detail-row"><strong>Description :</strong> {{ detailItem.description }}</div>
+      <div class="detail-row"><strong>Statut :</strong> {{ detailItem.statut }}</div>
+    </div>
+    <div class="form-actions">
+      <button type="button" class="btn btn-secondary" (click)="closeDetail()">Fermer</button>
+    </div>
   </div>
 </div>

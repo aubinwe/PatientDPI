@@ -2,17 +2,39 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../core/services/api.service';
 
-interface DossierPatient {
-  informations_personnelles: {
-    nom: string;
-    prenom: string;
-    date_naissance: string;
-    sexe: string;
-    telephone: string;
-    adresse: string;
-  };
-  antecedents: Array<{ type: string; description: string; date: string }>;
-  consultations: Array<{ date: string; motif: string; diagnostic: string; medecin: string }>;
+interface PatientInfo {
+  nom: string;
+  prenom: string;
+  sexe: string;
+  telephone: string;
+  email: string;
+  dateNaissance: string;
+  lieuNaissance: string;
+  groupeSanguin: string;
+}
+
+interface Antecedent {
+  idAntecedent: number;
+  typeAntecedent: string;
+  description: string;
+  dateDeclaration: string;
+}
+
+interface Consultation {
+  idConsultation: number;
+  symptome: string;
+  diagnostic: string;
+  dateConsultation: string;
+}
+
+interface DossierData {
+  idDossier: number;
+  numeroDossier: string;
+  dateCreation: string;
+  statut: string;
+  patient: PatientInfo;
+  antecedents: Antecedent[];
+  consultations: Consultation[];
 }
 
 @Component({
@@ -27,12 +49,31 @@ export class DossierComponent implements OnInit {
 
   protected loading = true;
   protected error = false;
-  protected dossier: DossierPatient | null = null;
+  protected dossier: DossierData | null = null;
 
   ngOnInit(): void {
-    this.apiService.get<DossierPatient>('patient/dossier').subscribe({
-      next: (data) => {
-        this.dossier = data;
+    this.apiService.get<{ data: { idDossier: number; numeroDossier: string; dateCreation: string; statut: string; patient: { user: PatientInfo }; antecedents: Antecedent[]; consultations: Consultation[] } }>('patient/dossier').subscribe({
+      next: (res) => {
+        const d = res.data;
+        const patientUser = d?.patient?.user;
+        this.dossier = {
+          idDossier: d?.idDossier ?? 0,
+          numeroDossier: d?.numeroDossier ?? '',
+          dateCreation: d?.dateCreation ?? '',
+          statut: d?.statut ?? 'actif',
+          patient: {
+            nom: patientUser?.nom ?? '',
+            prenom: patientUser?.prenom ?? '',
+            sexe: patientUser?.sexe ?? '',
+            telephone: patientUser?.telephone ?? '',
+            email: patientUser?.email ?? '',
+            dateNaissance: patientUser?.dateNaissance ?? '',
+            lieuNaissance: patientUser?.lieuNaissance ?? '',
+            groupeSanguin: patientUser?.groupeSanguin ?? '',
+          },
+          antecedents: d?.antecedents ?? [],
+          consultations: d?.consultations ?? [],
+        };
         this.loading = false;
       },
       error: () => {

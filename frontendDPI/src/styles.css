@@ -1296,10 +1296,9 @@ a:hover {
   background: var(--surface);
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--border);
-  animation: notificationSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto;
   cursor: pointer;
-  transition: all var(--transition);
+  transition: box-shadow var(--transition);
 }
 .notification:hover {
   box-shadow: var(--shadow-xl);
@@ -1357,6 +1356,29 @@ a:hover {
   to { opacity: 1; transform: translateX(0); }
 }
 
+/* ── Notification progress bar ───────────────────────────────────── */
+.notification {
+  position: relative;
+  overflow: hidden;
+}
+.notification-progress-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  animation: shrinkProgress linear forwards;
+}
+.notification-success .notification-progress-bar { background: var(--success); opacity: 0.5; }
+.notification-error   .notification-progress-bar { background: var(--danger);  opacity: 0.5; }
+.notification-warning .notification-progress-bar { background: var(--warning); opacity: 0.5; }
+.notification-info    .notification-progress-bar { background: var(--info);    opacity: 0.5; }
+
+@keyframes shrinkProgress {
+  from { width: 100%; }
+  to   { width: 0%; }
+}
+
 @media (max-width: 480px) {
   .notification-container {
     left: 8px;
@@ -1368,6 +1390,26 @@ a:hover {
   .notification {
     padding: 12px 14px;
   }
+}
+
+/* ── Detail modal ──────────────────────────────────────────────── */
+.detail-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.detail-row {
+  display: flex;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.detail-row strong {
+  min-width: 160px;
+  color: var(--text-muted);
+  flex-shrink: 0;
 }
 
 /* ===================================================================
@@ -1859,3 +1901,39 @@ a:hover {
 .badge-count.green { background: var(--primary); }
 .badge-count.blue { background: var(--info); }
 .badge-count.orange { background: var(--warning); }
+
+/* ── Quick action buttons ─────────────────────────────────────── */
+.actions-cell { white-space: nowrap; }
+.actions-cell .btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 2px;
+  border: none;
+  border-radius: 6px;
+  background: var(--bg-secondary, #f3f4f6);
+  color: var(--text-secondary, #6b7280);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.actions-cell .btn-icon:hover {
+  background: var(--primary);
+  color: #fff;
+}
+.actions-cell .btn-icon:first-child:hover { background: #2563eb; }
+.actions-cell .btn-icon:nth-child(2):hover { background: #d97706; }
+.actions-cell .btn-icon:nth-child(3):hover { background: #7c3aed; }
+
+/* ── Badge generic ────────────────────────────────────────────── */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.badge-success { background: #d1fae5; color: #065f46; }
+.badge-secondary { background: #e5e7eb; color: #374151; }

@@ -23,6 +23,8 @@ class RegisterRequest extends FormRequest
             'password' => ['required', 'string', 'min:6', 'confirmed'],
             'lieuNaissance' => ['required_if:role,patient', 'string', 'max:255'],
             'dateNaissance' => ['required_if:role,patient', 'date'],
+            'specialite' => ['required_if:role,prescripteur', 'nullable', 'string', 'max:100'],
+            'idService' => ['required_if:role,prescripteur', 'nullable', 'integer', 'exists:services,idService'],
         ];
     }
 
@@ -33,6 +35,9 @@ class RegisterRequest extends FormRequest
             'email.unique' => 'Cet email est déjà utilisé.',
             'password.confirmed' => 'La confirmation du mot de passe ne correspond pas.',
             'password.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
+            'idService.exists' => 'Le service sélectionné n\'existe pas.',
+            'specialite.required_if' => 'La spécialité est requise pour un prescripteur.',
+            'idService.required_if' => 'Le service est requis pour un prescripteur.',
         ];
     }
 }

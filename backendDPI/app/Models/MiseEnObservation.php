@@ -18,6 +18,8 @@ class MiseEnObservation extends Model
         'idActe',
         'statutObservation',
         'dureeObservation',
+        'signesVitaux',
+        'evolution',
     ];
 
     public function acteMedical(): BelongsTo
