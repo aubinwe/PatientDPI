@@ -128,8 +128,8 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
             </div>
 
             <div class="form-group">
-              <label class="form-label">Notes globales (facultatif)</label>
-              <textarea formControlName="notes" class="form-textarea" rows="2" placeholder="Instructions générales..."></textarea>
+              <label class="form-label">Instructions globales (facultatif)</label>
+              <textarea formControlName="instructions" class="form-textarea" rows="2" placeholder="Instructions générales..."></textarea>
             </div>
 
             <hr class="my-4">
@@ -212,7 +212,7 @@ import { Subject, debounceTime, distinctUntilChanged, switchMap, of, finalize } 
               <button type="button" class="btn btn-secondary" (click)="closeForm()" [disabled]="submitting">Annuler</button>
               <button type="submit" class="btn btn-primary" [disabled]="form.invalid || lignes.length === 0 || submitting">
                 <i class="fas fa-spinner fa-spin" *ngIf="submitting"></i>
-                {{ submitting ? 'Enregistrement...' : 'Créer l\'ordonnance' }}
+                {{ submitting ? "Enregistrement..." : "Créer l'ordonnance" }}
               </button>
             </div>
           </form>
@@ -253,7 +253,7 @@ export class OrdonnancesComponent implements OnInit {
   form: FormGroup = this.fb.group({
     idDossier: [null as number | null, Validators.required],
     idConsultation: [null as number | null, Validators.required],
-    notes: [''],
+    instructions: [''],
     lignes: this.fb.array([])
   });
 
